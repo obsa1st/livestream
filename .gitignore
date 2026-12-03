@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+vendor/
+backend/composer.phar
+
+# Environment & Secrets
+.env
+backend/.env
+frontend/.env
+realtime/.env
+
+# Laravel Storage & Logs
+backend/storage/logs/*.log
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/bootstrap/cache/*.php
+
+# Build Outputs
+frontend/dist/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

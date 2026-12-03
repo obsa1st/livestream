@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Team;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+
+class AuthController extends Controller
+{
+    public function login(Request $request): JsonResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = User::with('team')->where('email', $credentials['email'])->first();
+
+        if (!$user || !Hash::check($credentials['password'], $user->password)) {
+            return response()->json(['message' => 'Invalid credentials.'], 401);
+        }
+
+        if ($user->approval_status === 'pending') {
+            return response()->json(['message' => 'Your account is pending admin approval.'], 403);
+        }
+
+        if ($user->approval_status === 'rejected') {
+            return response()->json(['message' => 'Your account registration was rejected by admin.'], 403);
+        }
+
+        $token = $user->createToken('fmcs-api-token')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user' => $user,
+        ]);
+    }
+
+    public function register(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6'],
+            'role' => ['sometimes', 'in:public,team_manager'],
+            'team_id' => ['nullable', 'exists:teams,id'],
+            'team_name' => ['required_if:role,team_manager', 'nullable', 'string', 'max:255'],
+            'team_short_code' => ['nullable', 'string', 'max:5'],
+        ]);
+
+        $role = $data['role'] ?? 'public';
+        $isTeamManager = $role === 'team_manager';
+        $teamId = $data['team_id'] ?? null;
+
+        if ($isTeamManager && !$teamId && !empty($data['team_name'])) {
+            $teamName = trim($data['team_name']);
+            $shortCode = !empty($data['team_short_code'])
+                ? strtoupper(trim($data['team_short_code']))
+                : strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $teamName), 0, 3) ?: 'TM');
+
+            $team = Team::firstOrCreate(
+                ['name' => $teamName],
+                ['short_code' => $shortCode, 'coach_name' => $data['name']]
+            );
+            $teamId = $team->id;
+        }
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'role' => $role,
+            'team_id' => $isTeamManager ? $teamId : null,
+            'approval_status' => $isTeamManager ? 'pending' : 'approved',
+        ]);
+
+        if ($isTeamManager) {
+            return response()->json([
+                'pending_approval' => true,
+                'message' => 'Team manager registration submitted. Please wait for admin approval.',
+                'user' => $user->load('team'),
+            ], 201);
+        }
+
+        $token = $user->createToken('fmcs-api-token')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user' => $user,
+        ], 201);
+    }
+
+    public function me(Request $request): JsonResponse
+    {
+        return response()->json($request->user()->load('team', 'refereeProfile'));
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $request->user()->currentAccessToken()?->delete();
+
+        return response()->json(['message' => 'Logged out successfully.']);
+    }
+}

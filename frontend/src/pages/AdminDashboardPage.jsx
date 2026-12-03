@@ -1,0 +1,596 @@
+import { useEffect, useState } from 'react';
+import api from '../services/api';
+
+export default function AdminDashboardPage() {
+  const [tab, setTab] = useState('fixtures');
+  const [competitions, setCompetitions] = useState([]);
+  const [teams, setTeams] = useState([]);
+  const [referees, setReferees] = useState([]);
+  const [fixtures, setFixtures] = useState([]);
+  const [users, setUsers] = useState([]);
+
+  const [teamForm, setTeamForm] = useState({ name: '', short_code: '', city: '', stadium: '', coach_name: '' });
+  const [editingTeamId, setEditingTeamId] = useState(null);
+  const [compForm, setCompForm] = useState({ name: '', short_name: '', type: 'league', season: '2026/2027' });
+  const [refForm, setRefForm] = useState({ name: '', license_level: 'FIFA', nationality: '' });
+  const [fixtureForm, setFixtureForm] = useState({
+    competition_id: '',
+    home_team_id: '',
+    away_team_id: '',
+    matchday: 1,
+    venue: '',
+    scheduled_at: '',
+    status: 'scheduled',
+  });
+  const [editingFixtureId, setEditingFixtureId] = useState(null);
+  const [userForm, setUserForm] = useState({ name: '', email: '', password: 'password', role: 'referee', team_id: '' });
+  const [regWindow, setRegWindow] = useState({ is_open: true, starts_at: '', ends_at: '', is_currently_open: true });
+  const [regMessage, setRegMessage] = useState('');
+
+  const loadAll = async () => {
+    const [c, t, r, f, u, rw] = await Promise.all([
+      api.get('/competitions'),
+      api.get('/teams'),
+      api.get('/referees'),
+      api.get('/fixtures'),
+      api.get('/users'),
+      api.get('/registration-window'),
+    ]);
+    setCompetitions(c.data);
+    setTeams(t.data);
+    setReferees(r.data);
+    setFixtures(f.data);
+    setUsers(u.data);
+    setRegWindow({
+      is_open: Boolean(rw.data.is_open),
+      starts_at: rw.data.starts_at ? new Date(rw.data.starts_at).toISOString().slice(0, 16) : '',
+      ends_at: rw.data.ends_at ? new Date(rw.data.ends_at).toISOString().slice(0, 16) : '',
+      is_currently_open: Boolean(rw.data.is_currently_open),
+    });
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  const saveTeam = async (e) => {
+    e.preventDefault();
+    if (editingTeamId) {
+      await api.put(`/teams/${editingTeamId}`, teamForm);
+      setEditingTeamId(null);
+    } else {
+      await api.post('/teams', teamForm);
+    }
+    setTeamForm({ name: '', short_code: '', city: '', stadium: '', coach_name: '' });
+    loadAll();
+  };
+
+  const startEditTeam = (t) => {
+    setEditingTeamId(t.id);
+    setTeamForm({
+      name: t.name || '',
+      short_code: t.short_code || '',
+      city: t.city || '',
+      stadium: t.stadium || '',
+      coach_name: t.coach_name || '',
+    });
+  };
+
+  const cancelEditTeam = () => {
+    setEditingTeamId(null);
+    setTeamForm({ name: '', short_code: '', city: '', stadium: '', coach_name: '' });
+  };
+
+  const deleteTeam = async (teamId) => {
+    if (!window.confirm('Are you sure you want to delete this team?')) return;
+    await api.delete(`/teams/${teamId}`);
+    if (editingTeamId === teamId) cancelEditTeam();
+    loadAll();
+  };
+
+  const createCompetition = async (e) => {
+    e.preventDefault();
+    await api.post('/competitions', compForm);
+    setCompForm({ name: '', short_name: '', type: 'league', season: '2026/2027' });
+    loadAll();
+  };
+
+  const createReferee = async (e) => {
+    e.preventDefault();
+    await api.post('/referees', refForm);
+    setRefForm({ name: '', license_level: 'FIFA', nationality: '' });
+    loadAll();
+  };
+
+  const saveFixture = async (e) => {
+    e.preventDefault();
+    if (editingFixtureId) {
+      await api.put(`/fixtures/${editingFixtureId}`, fixtureForm);
+      setEditingFixtureId(null);
+    } else {
+      await api.post('/fixtures', fixtureForm);
+    }
+    setFixtureForm({
+      competition_id: '',
+      home_team_id: '',
+      away_team_id: '',
+      matchday: 1,
+      venue: '',
+      scheduled_at: '',
+      status: 'scheduled',
+    });
+    loadAll();
+  };
+
+  const startEditFixture = (f) => {
+    setEditingFixtureId(f.id);
+    const localDt = f.scheduled_at ? new Date(f.scheduled_at).toISOString().slice(0, 16) : '';
+    setFixtureForm({
+      competition_id: String(f.competition_id),
+      home_team_id: String(f.home_team_id),
+      away_team_id: String(f.away_team_id),
+      matchday: f.matchday || 1,
+      venue: f.venue || '',
+      scheduled_at: localDt,
+      status: ['scheduled', 'postponed', 'cancelled'].includes(f.status) ? f.status : 'scheduled',
+    });
+  };
+
+  const cancelEditFixture = () => {
+    setEditingFixtureId(null);
+    setFixtureForm({
+      competition_id: '',
+      home_team_id: '',
+      away_team_id: '',
+      matchday: 1,
+      venue: '',
+      scheduled_at: '',
+      status: 'scheduled',
+    });
+  };
+
+  const postponeFixture = async (fixtureId) => {
+    await api.post(`/fixtures/${fixtureId}/postpone`);
+    loadAll();
+  };
+
+  const deleteFixture = async (fixtureId) => {
+    if (!window.confirm('Are you sure you want to delete this match?')) return;
+    await api.delete(`/fixtures/${fixtureId}`);
+    if (editingFixtureId === fixtureId) cancelEditFixture();
+    loadAll();
+  };
+
+  const createUser = async (e) => {
+    e.preventDefault();
+    await api.post('/users', {
+      ...userForm,
+      team_id: userForm.team_id ? Number(userForm.team_id) : null,
+    });
+    setUserForm({ name: '', email: '', password: 'password', role: 'referee', team_id: '' });
+    loadAll();
+  };
+
+  const approveUser = async (userId) => {
+    await api.post(`/users/${userId}/approve`);
+    loadAll();
+  };
+
+  const rejectUser = async (userId) => {
+    await api.post(`/users/${userId}/reject`);
+    loadAll();
+  };
+
+  const saveRegistrationWindow = async (e) => {
+    e.preventDefault();
+    setRegMessage('');
+    const res = await api.put('/registration-window', {
+      is_open: Boolean(regWindow.is_open),
+      starts_at: regWindow.starts_at || null,
+      ends_at: regWindow.ends_at || null,
+    });
+    setRegWindow({
+      is_open: Boolean(res.data.is_open),
+      starts_at: res.data.starts_at ? new Date(res.data.starts_at).toISOString().slice(0, 16) : '',
+      ends_at: res.data.ends_at ? new Date(res.data.ends_at).toISOString().slice(0, 16) : '',
+      is_currently_open: Boolean(res.data.is_currently_open),
+    });
+    setRegMessage('Player registration schedule updated.');
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 space-y-6">
+      <div>
+        <h1 className="text-2xl font-extrabold text-white">Admin Control Center</h1>
+        <p className="text-sm text-slate-400">Manage competitions, teams, referees, fixtures, and user roles</p>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {['fixtures', 'teams', 'competitions', 'referees', 'users', 'registration'].map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider ${
+              tab === t ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-300 border border-slate-800'
+            }`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'fixtures' && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <form onSubmit={saveFixture} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-white">{editingFixtureId ? 'Edit Match' : 'Schedule Fixture'}</h2>
+              {editingFixtureId && (
+                <button type="button" onClick={cancelEditFixture} className="text-xs text-slate-400 hover:text-white">
+                  Cancel
+                </button>
+              )}
+            </div>
+            <select
+              required
+              value={fixtureForm.competition_id}
+              onChange={(e) => setFixtureForm({ ...fixtureForm, competition_id: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            >
+              <option value="">Select Competition</option>
+              {competitions.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            <select
+              required
+              value={fixtureForm.home_team_id}
+              onChange={(e) => setFixtureForm({ ...fixtureForm, home_team_id: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            >
+              <option value="">Home Team</option>
+              {teams.map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+            <select
+              required
+              value={fixtureForm.away_team_id}
+              onChange={(e) => setFixtureForm({ ...fixtureForm, away_team_id: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            >
+              <option value="">Away Team</option>
+              {teams.map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              placeholder="Venue"
+              value={fixtureForm.venue}
+              onChange={(e) => setFixtureForm({ ...fixtureForm, venue: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            />
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Match Date &amp; Time</label>
+              <input
+                type="datetime-local"
+                required
+                value={fixtureForm.scheduled_at}
+                onChange={(e) => setFixtureForm({ ...fixtureForm, scheduled_at: e.target.value })}
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white [color-scheme:dark] cursor-pointer"
+              />
+            </div>
+            {editingFixtureId && (
+              <select
+                value={fixtureForm.status}
+                onChange={(e) => setFixtureForm({ ...fixtureForm, status: e.target.value })}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              >
+                <option value="scheduled">Scheduled</option>
+                <option value="postponed">Postponed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            )}
+            <button type="submit" className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-bold text-slate-950">
+              {editingFixtureId ? 'Save Match Changes' : 'Create Fixture'}
+            </button>
+          </form>
+
+          <div className="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+            <h2 className="font-bold text-white mb-3">All Fixtures ({fixtures.length})</h2>
+            <div className="space-y-2 text-sm">
+              {fixtures.map((f) => (
+                <div key={f.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950/70 px-3 py-2.5">
+                  <div>
+                    <div className="font-semibold text-white">
+                      {f.home_team?.name} vs {f.away_team?.name}
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      {f.venue || 'TBD'} • {new Date(f.scheduled_at).toLocaleString()} •{' '}
+                      <span className="font-mono uppercase text-emerald-400">{f.status}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEditFixture(f)}
+                      className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                    >
+                      Edit
+                    </button>
+                    {f.status !== 'postponed' && f.status !== 'full_time' && (
+                      <button
+                        type="button"
+                        onClick={() => postponeFixture(f.id)}
+                        className="rounded border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-900/50"
+                      >
+                        Postpone
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => deleteFixture(f.id)}
+                      className="rounded border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-900/50"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'teams' && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <form onSubmit={saveTeam} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-white">{editingTeamId ? 'Edit Team' : 'Add Team'}</h2>
+              {editingTeamId && (
+                <button type="button" onClick={cancelEditTeam} className="text-xs text-slate-400 hover:text-white">
+                  Cancel
+                </button>
+              )}
+            </div>
+            <input required placeholder="Team Name" value={teamForm.name} onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input required maxLength={5} placeholder="Short Code (e.g. MUN)" value={teamForm.short_code} onChange={(e) => setTeamForm({ ...teamForm, short_code: e.target.value.toUpperCase() })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input placeholder="City" value={teamForm.city} onChange={(e) => setTeamForm({ ...teamForm, city: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input placeholder="Stadium" value={teamForm.stadium} onChange={(e) => setTeamForm({ ...teamForm, stadium: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input placeholder="Coach Name" value={teamForm.coach_name} onChange={(e) => setTeamForm({ ...teamForm, coach_name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <button type="submit" className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-bold text-slate-950">
+              {editingTeamId ? 'Save Team Changes' : 'Create Team'}
+            </button>
+          </form>
+
+          <div className="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2 text-sm">
+            <h2 className="font-bold text-white mb-3">Registered Teams ({teams.length})</h2>
+            {teams.map((t) => (
+              <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950/70 px-3 py-2.5">
+                <div>
+                  <span className="font-semibold text-white">{t.name} ({t.short_code})</span>
+                  <div className="text-xs text-slate-400">
+                    {t.stadium || 'TBD'} • Coach: {t.coach_name || '-'} • {t.players_count ?? 0} players
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startEditTeam(t)}
+                    className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteTeam(t.id)}
+                    className="rounded border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-900/50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'competitions' && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <form onSubmit={createCompetition} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
+            <h2 className="font-bold text-white">Add Competition</h2>
+            <input required placeholder="Name" value={compForm.name} onChange={(e) => setCompForm({ ...compForm, name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input required placeholder="Short Name" value={compForm.short_name} onChange={(e) => setCompForm({ ...compForm, short_name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <select value={compForm.type} onChange={(e) => setCompForm({ ...compForm, type: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+              <option value="league">League</option>
+              <option value="cup">Cup</option>
+            </select>
+            <input required placeholder="Season (e.g. 2026/2027)" value={compForm.season} onChange={(e) => setCompForm({ ...compForm, season: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <button type="submit" className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-bold text-slate-950">Create Competition</button>
+          </form>
+
+          <div className="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2 text-sm">
+            <h2 className="font-bold text-white mb-3">Competitions ({competitions.length})</h2>
+            {competitions.map((c) => (
+              <div key={c.id} className="flex justify-between rounded-lg bg-slate-950/70 px-3 py-2">
+                <span className="font-semibold text-white">{c.name} ({c.season})</span>
+                <span className="text-xs uppercase text-emerald-400">{c.type} • {c.status}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'referees' && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <form onSubmit={createReferee} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
+            <h2 className="font-bold text-white">Add Referee</h2>
+            <input required placeholder="Full Name" value={refForm.name} onChange={(e) => setRefForm({ ...refForm, name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input required placeholder="License Level" value={refForm.license_level} onChange={(e) => setRefForm({ ...refForm, license_level: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input placeholder="Nationality" value={refForm.nationality} onChange={(e) => setRefForm({ ...refForm, nationality: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <button type="submit" className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-bold text-slate-950">Add Referee</button>
+          </form>
+
+          <div className="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2 text-sm">
+            <h2 className="font-bold text-white mb-3">Officials Pool ({referees.length})</h2>
+            {referees.map((r) => (
+              <div key={r.id} className="flex justify-between rounded-lg bg-slate-950/70 px-3 py-2">
+                <span className="font-semibold text-white">{r.name}</span>
+                <span className="text-xs text-slate-400">{r.license_level} • {r.nationality || 'Intl'}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'users' && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <form onSubmit={createUser} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
+            <h2 className="font-bold text-white">Create User Account</h2>
+            <input required placeholder="Name" value={userForm.name} onChange={(e) => setUserForm({ ...userForm, name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input required type="email" placeholder="Email" value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input required type="password" placeholder="Password" value={userForm.password} onChange={(e) => setUserForm({ ...userForm, password: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <select value={userForm.role} onChange={(e) => setUserForm({ ...userForm, role: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+              <option value="admin">Admin</option>
+              <option value="referee">Referee</option>
+              <option value="team_manager">Team Manager</option>
+              <option value="public">Public Viewer</option>
+            </select>
+            {userForm.role === 'team_manager' && (
+              <select value={userForm.team_id} onChange={(e) => setUserForm({ ...userForm, team_id: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+                <option value="">Assign Team</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+            )}
+            <button type="submit" className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-bold text-slate-950">Create User</button>
+          </form>
+
+          <div className="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2 text-sm">
+            <h2 className="font-bold text-white mb-3">System Users ({users.length})</h2>
+            {users.map((u) => (
+              <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950/70 px-3 py-2.5">
+                <div>
+                  <span className="font-semibold text-white">{u.name}</span>{' '}
+                  <span className="text-slate-400 font-normal">({u.email})</span>
+                  <div className="text-xs text-slate-400 mt-0.5">
+                    <span className="uppercase text-emerald-400 font-semibold">{u.role}</span>
+                    {u.team ? ` • ${u.team.name}` : ''}
+                    {' • '}
+                    <span
+                      className={`uppercase font-semibold ${
+                        u.approval_status === 'pending'
+                          ? 'text-amber-300'
+                          : u.approval_status === 'rejected'
+                          ? 'text-rose-400'
+                          : 'text-emerald-300'
+                      }`}
+                    >
+                      {u.approval_status || 'approved'}
+                    </span>
+                  </div>
+                </div>
+
+                {u.role === 'team_manager' && (
+                  <div className="flex items-center gap-2">
+                    {u.approval_status !== 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() => approveUser(u.id)}
+                        className="rounded border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50"
+                      >
+                        Approve
+                      </button>
+                    )}
+                    {u.approval_status !== 'rejected' && (
+                      <button
+                        type="button"
+                        onClick={() => rejectUser(u.id)}
+                        className="rounded border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-900/50"
+                      >
+                        Reject
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'registration' && (
+        <div className="max-w-xl rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-white">Player Registration Window</h2>
+              <p className="text-xs text-slate-400">
+                Open or close player registration and schedule start/end dates for Team Managers
+              </p>
+            </div>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${
+                regWindow.is_currently_open
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+              }`}
+            >
+              {regWindow.is_currently_open ? 'OPEN' : 'CLOSED'}
+            </span>
+          </div>
+
+          {regMessage && (
+            <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-3 py-2 text-sm text-emerald-300">
+              {regMessage}
+            </div>
+          )}
+
+          <form onSubmit={saveRegistrationWindow} className="space-y-4">
+            <label className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={regWindow.is_open}
+                onChange={(e) => setRegWindow({ ...regWindow, is_open: e.target.checked })}
+              />
+              <span className="text-sm font-semibold text-white">
+                Enable Player Registration (Open for Team Managers)
+              </span>
+            </label>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Start Date &amp; Time</label>
+                <input
+                  type="datetime-local"
+                  value={regWindow.starts_at}
+                  onChange={(e) => setRegWindow({ ...regWindow, starts_at: e.target.value })}
+                  onClick={(e) => e.currentTarget.showPicker?.()}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white [color-scheme:dark] cursor-pointer"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">End Date &amp; Time</label>
+                <input
+                  type="datetime-local"
+                  value={regWindow.ends_at}
+                  onChange={(e) => setRegWindow({ ...regWindow, ends_at: e.target.value })}
+                  onClick={(e) => e.currentTarget.showPicker?.()}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white [color-scheme:dark] cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400"
+            >
+              Save Registration Schedule
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
