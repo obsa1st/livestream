@@ -54,6 +54,14 @@ class StandingsService
             }
         }
 
+        // Also include teams registered directly into this competition
+        $registeredTeams = Team::where('competition_id', $competition->id)->get();
+        foreach ($registeredTeams as $rt) {
+            if (!isset($table[$rt->id])) {
+                $table[$rt->id] = $initRow($rt);
+            }
+        }
+
         foreach ($fixtures as $fixture) {
             $homeId = $fixture->home_team_id;
             $awayId = $fixture->away_team_id;

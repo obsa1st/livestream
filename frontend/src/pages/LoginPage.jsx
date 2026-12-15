@@ -7,7 +7,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
-  const [teams, setTeams] = useState([]);
+  const [competitions, setCompetitions] = useState([]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -15,6 +15,7 @@ export default function LoginPage() {
     name: '',
     email: '',
     password: '',
+    competition_id: '',
     team_name: '',
     team_short_code: '',
   });
@@ -23,7 +24,7 @@ export default function LoginPage() {
   const [success, setSuccess] = useState('');
 
   useEffect(() => {
-    api.get('/teams').then((res) => setTeams(res.data));
+    api.get('/competitions').then((res) => setCompetitions(res.data));
   }, []);
 
   const handleSubmit = async (e) => {
@@ -49,9 +50,10 @@ export default function LoginPage() {
       const res = await api.post('/auth/register', {
         ...signupForm,
         role: 'team_manager',
+        competition_id: Number(signupForm.competition_id),
       });
       setSuccess(res.data.message || 'Registration submitted! Wait for admin approval.');
-      setSignupForm({ name: '', email: '', password: '', team_name: '', team_short_code: '' });
+      setSignupForm({ name: '', email: '', password: '', competition_id: '', team_name: '', team_short_code: '' });
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
     }
@@ -176,6 +178,22 @@ export default function LoginPage() {
                 onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })}
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Select Competition</label>
+              <select
+                required
+                value={signupForm.competition_id}
+                onChange={(e) => setSignupForm({ ...signupForm, competition_id: e.target.value })}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              >
+                <option value="">-- Choose Competition --</option>
+                {competitions.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.season})
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Team Name</label>

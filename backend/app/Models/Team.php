@@ -10,6 +10,7 @@ class Team extends Model
     use HasFactory;
 
     protected $fillable = [
+        'competition_id',
         'name',
         'short_code',
         'city',
@@ -17,6 +18,11 @@ class Team extends Model
         'coach_name',
         'logo_url',
     ];
+
+    public function competition()
+    {
+        return $this->belongsTo(Competition::class);
+    }
 
     public function players()
     {

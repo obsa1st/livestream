@@ -221,7 +221,7 @@ export default function RefereeConsolePage() {
                   <PlusCircle className="h-4 w-4 text-emerald-400" /> Record Match Event
                 </h3>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-slate-400 mb-1">Event Type</label>
                     <select
@@ -250,7 +250,7 @@ export default function RefereeConsolePage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-slate-400 mb-1">
                       {eventForm.event_type === 'substitution' ? 'Player In' : 'Player'}
@@ -288,7 +288,7 @@ export default function RefereeConsolePage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs text-slate-400 mb-1">Minute</label>
                     <input

@@ -265,7 +265,7 @@ export default function ManagerLineupPage() {
                 </select>
               </div>
 
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/70 overflow-hidden">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-800 bg-slate-950/60 text-xs uppercase text-slate-400">
                     <tr>

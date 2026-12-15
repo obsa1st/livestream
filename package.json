@@ -1,0 +1,8 @@
+{
+  "name": "football-match-control",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "realtime": "npm --prefix realtime start"
+  }
+}

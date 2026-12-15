@@ -78,20 +78,20 @@ export default function MatchDetailPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 items-center gap-4">
-          <div className="text-right">
+        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
+          <div className="text-center sm:text-right">
             <h2 className="text-xl sm:text-3xl font-extrabold text-white">{fixture.home_team?.name}</h2>
             <p className="text-xs text-slate-400 mt-1">Coach: {fixture.home_team?.coach_name || '-'}</p>
           </div>
 
           <div className="flex flex-col items-center gap-3">
-            <div className="rounded-2xl border border-slate-800 bg-slate-950 px-6 py-3 font-mono text-4xl sm:text-5xl font-black text-white">
+            <div className="rounded-2xl border border-slate-800 bg-slate-950 px-6 py-3 font-mono text-3xl sm:text-5xl font-black text-white">
               {fixture.home_score} <span className="text-slate-600">-</span> {fixture.away_score}
             </div>
             <MatchClock fixture={fixture} />
           </div>
 
-          <div className="text-left">
+          <div className="text-center sm:text-left">
             <h2 className="text-xl sm:text-3xl font-extrabold text-white">{fixture.away_team?.name}</h2>
             <p className="text-xs text-slate-400 mt-1">Coach: {fixture.away_team?.coach_name || '-'}</p>
           </div>

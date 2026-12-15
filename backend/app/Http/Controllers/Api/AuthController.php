@@ -48,6 +48,7 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:6'],
             'role' => ['sometimes', 'in:public,team_manager'],
             'team_id' => ['nullable', 'exists:teams,id'],
+            'competition_id' => ['required_if:role,team_manager', 'nullable', 'exists:competitions,id'],
             'team_name' => ['required_if:role,team_manager', 'nullable', 'string', 'max:255'],
             'team_short_code' => ['nullable', 'string', 'max:5'],
         ]);
@@ -64,8 +65,15 @@ class AuthController extends Controller
 
             $team = Team::firstOrCreate(
                 ['name' => $teamName],
-                ['short_code' => $shortCode, 'coach_name' => $data['name']]
+                [
+                    'competition_id' => $data['competition_id'] ?? null,
+                    'short_code' => $shortCode,
+                    'coach_name' => $data['name'],
+                ]
             );
+            if (!empty($data['competition_id']) && !$team->competition_id) {
+                $team->update(['competition_id' => $data['competition_id']]);
+            }
             $teamId = $team->id;
         }
 

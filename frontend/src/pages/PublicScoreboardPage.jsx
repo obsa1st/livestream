@@ -62,7 +62,7 @@ export default function PublicScoreboardPage() {
           <p className="text-sm text-slate-400">Real-time scores, match clocks, and upcoming fixtures</p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {['all', 'live', 'upcoming', 'finished'].map((tab) => (
             <button
               key={tab}

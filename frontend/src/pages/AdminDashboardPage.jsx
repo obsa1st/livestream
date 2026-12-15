@@ -9,9 +9,10 @@ export default function AdminDashboardPage() {
   const [fixtures, setFixtures] = useState([]);
   const [users, setUsers] = useState([]);
 
-  const [teamForm, setTeamForm] = useState({ name: '', short_code: '', city: '', stadium: '', coach_name: '' });
+  const [teamForm, setTeamForm] = useState({ competition_id: '', name: '', short_code: '', city: '', stadium: '', coach_name: '' });
   const [editingTeamId, setEditingTeamId] = useState(null);
-  const [compForm, setCompForm] = useState({ name: '', short_name: '', type: 'league', season: '2026/2027' });
+  const [compForm, setCompForm] = useState({ name: '', short_name: '', type: 'league', season: '2026/2027', status: 'active' });
+  const [editingCompId, setEditingCompId] = useState(null);
   const [refForm, setRefForm] = useState({ name: '', license_level: 'FIFA', nationality: '' });
   const [fixtureForm, setFixtureForm] = useState({
     competition_id: '',
@@ -55,19 +56,24 @@ export default function AdminDashboardPage() {
 
   const saveTeam = async (e) => {
     e.preventDefault();
+    const payload = {
+      ...teamForm,
+      competition_id: teamForm.competition_id ? Number(teamForm.competition_id) : null,
+    };
     if (editingTeamId) {
-      await api.put(`/teams/${editingTeamId}`, teamForm);
+      await api.put(`/teams/${editingTeamId}`, payload);
       setEditingTeamId(null);
     } else {
-      await api.post('/teams', teamForm);
+      await api.post('/teams', payload);
     }
-    setTeamForm({ name: '', short_code: '', city: '', stadium: '', coach_name: '' });
+    setTeamForm({ competition_id: '', name: '', short_code: '', city: '', stadium: '', coach_name: '' });
     loadAll();
   };
 
   const startEditTeam = (t) => {
     setEditingTeamId(t.id);
     setTeamForm({
+      competition_id: t.competition_id ? String(t.competition_id) : '',
       name: t.name || '',
       short_code: t.short_code || '',
       city: t.city || '',
@@ -78,7 +84,7 @@ export default function AdminDashboardPage() {
 
   const cancelEditTeam = () => {
     setEditingTeamId(null);
-    setTeamForm({ name: '', short_code: '', city: '', stadium: '', coach_name: '' });
+    setTeamForm({ competition_id: '', name: '', short_code: '', city: '', stadium: '', coach_name: '' });
   };
 
   const deleteTeam = async (teamId) => {
@@ -88,10 +94,38 @@ export default function AdminDashboardPage() {
     loadAll();
   };
 
-  const createCompetition = async (e) => {
+  const saveCompetition = async (e) => {
     e.preventDefault();
-    await api.post('/competitions', compForm);
-    setCompForm({ name: '', short_name: '', type: 'league', season: '2026/2027' });
+    if (editingCompId) {
+      await api.put(`/competitions/${editingCompId}`, compForm);
+      setEditingCompId(null);
+    } else {
+      await api.post('/competitions', compForm);
+    }
+    setCompForm({ name: '', short_name: '', type: 'league', season: '2026/2027', status: 'active' });
+    loadAll();
+  };
+
+  const startEditCompetition = (c) => {
+    setEditingCompId(c.id);
+    setCompForm({
+      name: c.name || '',
+      short_name: c.short_name || '',
+      type: c.type || 'league',
+      season: c.season || '2026/2027',
+      status: c.status || 'active',
+    });
+  };
+
+  const cancelEditCompetition = () => {
+    setEditingCompId(null);
+    setCompForm({ name: '', short_name: '', type: 'league', season: '2026/2027', status: 'active' });
+  };
+
+  const deleteCompetition = async (compId) => {
+    if (!window.confirm('Are you sure you want to delete this competition?')) return;
+    await api.delete(`/competitions/${compId}`);
+    if (editingCompId === compId) cancelEditCompetition();
     loadAll();
   };
 
@@ -354,6 +388,16 @@ export default function AdminDashboardPage() {
                 </button>
               )}
             </div>
+            <select
+              value={teamForm.competition_id}
+              onChange={(e) => setTeamForm({ ...teamForm, competition_id: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            >
+              <option value="">Select Competition (Optional)</option>
+              {competitions.map((c) => (
+                <option key={c.id} value={c.id}>{c.name} ({c.season})</option>
+              ))}
+            </select>
             <input required placeholder="Team Name" value={teamForm.name} onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
             <input required maxLength={5} placeholder="Short Code (e.g. MUN)" value={teamForm.short_code} onChange={(e) => setTeamForm({ ...teamForm, short_code: e.target.value.toUpperCase() })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
             <input placeholder="City" value={teamForm.city} onChange={(e) => setTeamForm({ ...teamForm, city: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
@@ -371,7 +415,7 @@ export default function AdminDashboardPage() {
                 <div>
                   <span className="font-semibold text-white">{t.name} ({t.short_code})</span>
                   <div className="text-xs text-slate-400">
-                    {t.stadium || 'TBD'} • Coach: {t.coach_name || '-'} • {t.players_count ?? 0} players
+                    {t.competition ? `${t.competition.name} • ` : ''}{t.stadium || 'TBD'} • Coach: {t.coach_name || '-'} • {t.players_count ?? 0} players
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -398,8 +442,15 @@ export default function AdminDashboardPage() {
 
       {tab === 'competitions' && (
         <div className="grid gap-6 lg:grid-cols-3">
-          <form onSubmit={createCompetition} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
-            <h2 className="font-bold text-white">Add Competition</h2>
+          <form onSubmit={saveCompetition} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-white">{editingCompId ? 'Edit Competition' : 'Add Competition'}</h2>
+              {editingCompId && (
+                <button type="button" onClick={cancelEditCompetition} className="text-xs text-slate-400 hover:text-white">
+                  Cancel
+                </button>
+              )}
+            </div>
             <input required placeholder="Name" value={compForm.name} onChange={(e) => setCompForm({ ...compForm, name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
             <input required placeholder="Short Name" value={compForm.short_name} onChange={(e) => setCompForm({ ...compForm, short_name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
             <select value={compForm.type} onChange={(e) => setCompForm({ ...compForm, type: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
@@ -407,15 +458,42 @@ export default function AdminDashboardPage() {
               <option value="cup">Cup</option>
             </select>
             <input required placeholder="Season (e.g. 2026/2027)" value={compForm.season} onChange={(e) => setCompForm({ ...compForm, season: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-            <button type="submit" className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-bold text-slate-950">Create Competition</button>
+            <select value={compForm.status} onChange={(e) => setCompForm({ ...compForm, status: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+              <option value="upcoming">Upcoming</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+            </select>
+            <button type="submit" className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-bold text-slate-950">
+              {editingCompId ? 'Save Competition Changes' : 'Create Competition'}
+            </button>
           </form>
 
           <div className="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2 text-sm">
             <h2 className="font-bold text-white mb-3">Competitions ({competitions.length})</h2>
             {competitions.map((c) => (
-              <div key={c.id} className="flex justify-between rounded-lg bg-slate-950/70 px-3 py-2">
-                <span className="font-semibold text-white">{c.name} ({c.season})</span>
-                <span className="text-xs uppercase text-emerald-400">{c.type} • {c.status}</span>
+              <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950/70 px-3 py-2.5">
+                <div>
+                  <span className="font-semibold text-white">{c.name} ({c.short_name})</span>
+                  <div className="text-xs text-slate-400">
+                    {c.season} • <span className="uppercase text-emerald-400">{c.type} • {c.status}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startEditCompetition(c)}
+                    className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteCompetition(c.id)}
+                    className="rounded border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-900/50"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             ))}
           </div>
