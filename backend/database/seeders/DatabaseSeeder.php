@@ -50,15 +50,17 @@ class DatabaseSeeder extends Seeder
         // 3. Create Users for every role
         User::create([
             'name' => 'System Admin',
+            'username' => 'obsa1',
             'email' => 'admin@fmcs.test',
-            'password' => Hash::make('password'),
+            'password' => Hash::make('qwertyu'),
             'role' => 'admin',
         ]);
 
         $refUser = User::create([
             'name' => 'Michael Oliver',
+            'username' => 'obsa1',
             'email' => 'referee@fmcs.test',
-            'password' => Hash::make('password'),
+            'password' => Hash::make('qwertyu'),
             'role' => 'referee',
         ]);
 

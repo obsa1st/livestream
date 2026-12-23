@@ -14,11 +14,21 @@ class AuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string'],
             'password' => ['required', 'string'],
+            'role' => ['nullable', 'in:admin,referee,team_manager,public'],
         ]);
 
-        $user = User::with('team')->where('email', $credentials['email'])->first();
+        $login = trim($credentials['email']);
+        $query = User::with('team')->where(function ($q) use ($login) {
+            $q->where('email', $login)->orWhere('username', $login);
+        });
+
+        if (!empty($credentials['role'])) {
+            $query->where('role', $credentials['role']);
+        }
+
+        $user = $query->first();
 
         if (!$user || !Hash::check($credentials['password'], $user->password)) {
             return response()->json(['message' => 'Invalid credentials.'], 401);

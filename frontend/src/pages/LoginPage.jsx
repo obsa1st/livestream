@@ -11,6 +11,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loginRole, setLoginRole] = useState('');
   const [signupForm, setSignupForm] = useState({
     name: '',
     email: '',
@@ -32,7 +33,7 @@ export default function LoginPage() {
     setError('');
     setSuccess('');
     try {
-      const user = await login(email, password);
+      const user = await login(email, password, loginRole || null);
       if (user.role === 'referee') navigate('/referee');
       else if (user.role === 'team_manager') navigate('/manager');
       else if (user.role === 'admin') navigate('/admin');
@@ -57,12 +58,6 @@ export default function LoginPage() {
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
     }
-  };
-
-  const fillDemo = (demoEmail) => {
-    setMode('login');
-    setEmail(demoEmail);
-    setPassword('password');
   };
 
   return (
@@ -120,10 +115,13 @@ export default function LoginPage() {
         {mode === 'login' ? (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Email</label>
+              <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">
+                Username or Email
+              </label>
               <input
-                type="email"
+                type="text"
                 required
+                placeholder="Enter username or email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
@@ -138,6 +136,18 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Account Role</label>
+              <select
+                value={loginRole}
+                onChange={(e) => setLoginRole(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              >
+                <option value="">Auto (Team Manager / Email)</option>
+                <option value="admin">Admin</option>
+                <option value="referee">Referee</option>
+              </select>
             </div>
             <button
               type="submit"
@@ -225,24 +235,6 @@ export default function LoginPage() {
             </button>
           </form>
         )}
-
-        <div className="mt-6 border-t border-slate-800 pt-4">
-          <div className="text-xs font-semibold uppercase text-slate-400 mb-2">Seeded Demo Accounts (password: password)</div>
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <button onClick={() => fillDemo('admin@fmcs.test')} className="rounded border border-slate-700 bg-slate-950 py-1.5 text-slate-200 hover:bg-slate-800">
-              Admin
-            </button>
-            <button onClick={() => fillDemo('referee@fmcs.test')} className="rounded border border-slate-700 bg-slate-950 py-1.5 text-slate-200 hover:bg-slate-800">
-              Referee
-            </button>
-            <button onClick={() => fillDemo('manager@fmcs.test')} className="rounded border border-slate-700 bg-slate-950 py-1.5 text-slate-200 hover:bg-slate-800">
-              Team Manager
-            </button>
-            <button onClick={() => fillDemo('viewer@fmcs.test')} className="rounded border border-slate-700 bg-slate-950 py-1.5 text-slate-200 hover:bg-slate-800">
-              Public Viewer
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

@@ -20,8 +20,10 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = async (email, password) => {
-    const res = await api.post('/auth/login', { email, password });
+  const login = async (email, password, role = null) => {
+    const payload = { email, password };
+    if (role) payload.role = role;
+    const res = await api.post('/auth/login', payload);
     localStorage.setItem('fmcs_token', res.data.token);
     setUser(res.data.user);
     return res.data.user;
