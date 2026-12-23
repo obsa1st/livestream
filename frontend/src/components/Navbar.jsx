@@ -53,7 +53,7 @@ export default function Navbar() {
             </NavLink>
           )}
 
-          {user && (user.role === 'team_manager' || user.role === 'admin') && (
+          {user && user.role === 'team_manager' && (
             <NavLink to="/manager" className={navClass}>
               <span className="inline-flex items-center gap-1.5">
                 <Users className="h-4 w-4" /> Squad &amp; Lineup
@@ -128,7 +128,7 @@ export default function Navbar() {
             </NavLink>
           )}
 
-          {user && (user.role === 'team_manager' || user.role === 'admin') && (
+          {user && user.role === 'team_manager' && (
             <NavLink to="/manager" onClick={closeMenu} className={navClass}>
               Squad &amp; Lineup
             </NavLink>

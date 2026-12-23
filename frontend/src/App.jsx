@@ -35,7 +35,7 @@ export default function App() {
             <Route
               path="/manager"
               element={
-                <ProtectedRoute roles={['team_manager', 'admin']}>
+                <ProtectedRoute roles={['team_manager']}>
                   <ManagerLineupPage />
                 </ProtectedRoute>
               }
