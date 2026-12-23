@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Shield, Trophy, Radio, Users, LogOut, LogIn, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navClass = ({ isActive }) =>
@@ -15,6 +16,12 @@ export default function Navbar() {
     }`;
 
   const closeMenu = () => setMobileOpen(false);
+
+  const handleLogout = async () => {
+    closeMenu();
+    await logout();
+    navigate('/');
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
@@ -74,7 +81,7 @@ export default function Navbar() {
                   </div>
                 </div>
                 <button
-                  onClick={logout}
+                  onClick={handleLogout}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
                 >
                   <LogOut className="h-3.5 w-3.5" /> Logout
@@ -143,10 +150,7 @@ export default function Navbar() {
                   </div>
                 </div>
                 <button
-                  onClick={() => {
-                    closeMenu();
-                    logout();
-                  }}
+                  onClick={handleLogout}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200"
                 >
                   <LogOut className="h-3.5 w-3.5" /> Logout
