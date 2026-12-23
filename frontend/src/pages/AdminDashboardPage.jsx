@@ -239,12 +239,12 @@ export default function AdminDashboardPage() {
         <p className="text-sm text-slate-400">Manage competitions, teams, referees, fixtures, and user roles</p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {['fixtures', 'teams', 'competitions', 'referees', 'users', 'registration'].map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider ${
+            className={`shrink-0 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider ${
               tab === t ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-300 border border-slate-800'
             }`}
           >

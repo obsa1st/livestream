@@ -15,7 +15,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div className="min-h-screen bg-slate-950 text-slate-100">
+        <div className="min-h-screen bg-slate-950 text-slate-100 pb-20 md:pb-6">
           <Navbar />
           <Routes>
             <Route path="/" element={<PublicScoreboardPage />} />

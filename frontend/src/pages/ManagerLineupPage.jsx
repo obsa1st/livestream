@@ -209,7 +209,7 @@ export default function ManagerLineupPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {[
           { key: 'lineup', label: 'Matchday Lineup' },
           { key: 'players', label: `Register Players (${players.length})` },
@@ -222,7 +222,7 @@ export default function ManagerLineupPage() {
               setMessage('');
               setError('');
             }}
-            className={`rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider ${
+            className={`shrink-0 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider ${
               tab === t.key ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-300 border border-slate-800'
             }`}
           >

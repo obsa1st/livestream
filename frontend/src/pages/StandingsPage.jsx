@@ -72,36 +72,37 @@ export default function StandingsPage() {
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-800 bg-slate-950/60 text-xs uppercase tracking-wider text-slate-400">
             <tr>
-              <th className="px-4 py-3">#</th>
-              <th className="px-4 py-3">Team</th>
-              <th className="px-3 py-3 text-center">P</th>
-              <th className="px-3 py-3 text-center">W</th>
-              <th className="px-3 py-3 text-center">D</th>
-              <th className="px-3 py-3 text-center">L</th>
-              <th className="px-3 py-3 text-center">GF</th>
-              <th className="px-3 py-3 text-center">GA</th>
-              <th className="px-3 py-3 text-center">GD</th>
-              <th className="px-4 py-3 text-center font-bold text-white">PTS</th>
+              <th className="px-3 sm:px-4 py-3">#</th>
+              <th className="px-3 sm:px-4 py-3">Team</th>
+              <th className="px-2 sm:px-3 py-3 text-center">P</th>
+              <th className="px-2 sm:px-3 py-3 text-center">W</th>
+              <th className="px-2 sm:px-3 py-3 text-center">D</th>
+              <th className="px-2 sm:px-3 py-3 text-center">L</th>
+              <th className="hidden sm:table-cell px-3 py-3 text-center">GF</th>
+              <th className="hidden sm:table-cell px-3 py-3 text-center">GA</th>
+              <th className="px-2 sm:px-3 py-3 text-center">GD</th>
+              <th className="px-3 sm:px-4 py-3 text-center font-bold text-white">PTS</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/80">
             {standings.map((row) => (
               <tr key={row.team_id} className="hover:bg-slate-800/40">
-                <td className="px-4 py-3 font-mono text-slate-400">{row.position}</td>
-                <td className="px-4 py-3 font-semibold text-white">
-                  {row.team_name}{' '}
-                  <span className="ml-1.5 font-mono text-xs text-slate-500">{row.short_code}</span>
+                <td className="px-3 sm:px-4 py-3 font-mono text-slate-400">{row.position}</td>
+                <td className="px-3 sm:px-4 py-3 font-semibold text-white">
+                  <span className="sm:hidden">{row.short_code}</span>
+                  <span className="hidden sm:inline">{row.team_name}</span>
+                  <span className="hidden sm:inline ml-1.5 font-mono text-xs text-slate-500">{row.short_code}</span>
                 </td>
-                <td className="px-3 py-3 text-center">{row.played}</td>
-                <td className="px-3 py-3 text-center">{row.won}</td>
-                <td className="px-3 py-3 text-center">{row.drawn}</td>
-                <td className="px-3 py-3 text-center">{row.lost}</td>
-                <td className="px-3 py-3 text-center">{row.goals_for}</td>
-                <td className="px-3 py-3 text-center">{row.goals_against}</td>
-                <td className="px-3 py-3 text-center font-mono">
+                <td className="px-2 sm:px-3 py-3 text-center">{row.played}</td>
+                <td className="px-2 sm:px-3 py-3 text-center">{row.won}</td>
+                <td className="px-2 sm:px-3 py-3 text-center">{row.drawn}</td>
+                <td className="px-2 sm:px-3 py-3 text-center">{row.lost}</td>
+                <td className="hidden sm:table-cell px-3 py-3 text-center">{row.goals_for}</td>
+                <td className="hidden sm:table-cell px-3 py-3 text-center">{row.goals_against}</td>
+                <td className="px-2 sm:px-3 py-3 text-center font-mono">
                   {row.goal_difference > 0 ? `+${row.goal_difference}` : row.goal_difference}
                 </td>
-                <td className="px-4 py-3 text-center font-mono text-base font-extrabold text-emerald-400">
+                <td className="px-3 sm:px-4 py-3 text-center font-mono text-base font-extrabold text-emerald-400">
                   {row.points}
                 </td>
               </tr>

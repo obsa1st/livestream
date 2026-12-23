@@ -23,7 +23,13 @@ export default function Navbar() {
     navigate('/');
   };
 
+  const mobileTabClass = ({ isActive }) =>
+    `flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold transition ${
+      isActive ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+    }`;
+
   return (
+    <>
     <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
         <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5 text-white font-bold tracking-tight text-lg">
@@ -169,5 +175,45 @@ export default function Navbar() {
         </div>
       )}
     </header>
+
+    {/* Mobile Bottom Navigation Bar */}
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-800/90 bg-slate-950/95 backdrop-blur-lg">
+      <div className="grid grid-cols-4 items-center">
+        <NavLink to="/" className={mobileTabClass} end>
+          <Radio className="h-4 w-4" />
+          <span>Scores</span>
+        </NavLink>
+        <NavLink to="/standings" className={mobileTabClass}>
+          <Trophy className="h-4 w-4" />
+          <span>Table</span>
+        </NavLink>
+        <NavLink to="/teams" className={mobileTabClass}>
+          <Users className="h-4 w-4" />
+          <span>Teams</span>
+        </NavLink>
+        {user?.role === 'admin' ? (
+          <NavLink to="/admin" className={mobileTabClass}>
+            <Shield className="h-4 w-4" />
+            <span>Admin</span>
+          </NavLink>
+        ) : user?.role === 'referee' ? (
+          <NavLink to="/referee" className={mobileTabClass}>
+            <Radio className="h-4 w-4" />
+            <span>Referee</span>
+          </NavLink>
+        ) : user?.role === 'team_manager' ? (
+          <NavLink to="/manager" className={mobileTabClass}>
+            <Users className="h-4 w-4" />
+            <span>Squad</span>
+          </NavLink>
+        ) : (
+          <NavLink to="/login" className={mobileTabClass}>
+            <LogIn className="h-4 w-4" />
+            <span>Sign In</span>
+          </NavLink>
+        )}
+      </div>
+    </nav>
+    </>
   );
 }

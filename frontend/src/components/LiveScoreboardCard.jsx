@@ -38,25 +38,25 @@ export default function LiveScoreboardCard({ fixture }) {
         <MatchClock fixture={fixture} compact />
       </div>
 
-      <div className="grid grid-cols-3 items-center gap-4">
-        <div className="text-right">
-          <div className="text-base sm:text-lg font-bold text-white truncate">
+      <div className="grid grid-cols-3 items-center gap-2 sm:gap-4">
+        <div className="text-right min-w-0">
+          <div className="text-sm sm:text-lg font-bold text-white truncate">
             {fixture.home_team?.name}
           </div>
-          <div className="text-xs font-mono text-slate-400">{fixture.home_team?.short_code}</div>
+          <div className="text-[11px] sm:text-xs font-mono text-slate-400">{fixture.home_team?.short_code}</div>
         </div>
 
         <div className="flex items-center justify-center">
-          <div className="rounded-xl bg-slate-950 border border-slate-800 px-4 py-2 font-mono text-2xl font-extrabold text-white tracking-wider">
+          <div className="rounded-xl bg-slate-950 border border-slate-800 px-3 sm:px-4 py-1.5 sm:py-2 font-mono text-xl sm:text-2xl font-extrabold text-white tracking-wider whitespace-nowrap">
             {fixture.home_score} <span className="text-slate-600">:</span> {fixture.away_score}
           </div>
         </div>
 
-        <div className="text-left">
-          <div className="text-base sm:text-lg font-bold text-white truncate">
+        <div className="text-left min-w-0">
+          <div className="text-sm sm:text-lg font-bold text-white truncate">
             {fixture.away_team?.name}
           </div>
-          <div className="text-xs font-mono text-slate-400">{fixture.away_team?.short_code}</div>
+          <div className="text-[11px] sm:text-xs font-mono text-slate-400">{fixture.away_team?.short_code}</div>
         </div>
       </div>
 
