@@ -1,12 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Shield, Trophy, Radio, Users, LogOut, LogIn, Menu, X } from 'lucide-react';
+import { Shield, Trophy, Radio, Users, LogOut, LogIn, Menu, X, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstall = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
 
   const navClass = ({ isActive }) =>
     `px-3 py-2 rounded-lg text-sm font-medium transition block ${
@@ -77,6 +94,16 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {installPrompt && (
+            <button
+              type="button"
+              onClick={handleInstall}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Install App</span>
+            </button>
+          )}
           <div className="hidden md:flex items-center gap-3">
             {user ? (
               <>
