@@ -64,6 +64,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::apiResource('users', UserController::class)->except(['show']);
         Route::post('/users/{user}/approve', [UserController::class, 'approve']);
+        Route::post('/users/{user}/pause', [UserController::class, 'pause']);
         Route::post('/users/{user}/reject', [UserController::class, 'reject']);
         Route::put('/registration-window', [RegistrationWindowController::class, 'update']);
         Route::apiResource('competitions', CompetitionController::class)->only(['store', 'update', 'destroy']);

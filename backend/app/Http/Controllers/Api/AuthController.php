@@ -38,6 +38,10 @@ class AuthController extends Controller
             return response()->json(['message' => 'Your account is pending admin approval.'], 403);
         }
 
+        if ($user->approval_status === 'paused') {
+            return response()->json(['message' => 'Your account is temporarily paused by admin.'], 403);
+        }
+
         if ($user->approval_status === 'rejected') {
             return response()->json(['message' => 'Your account registration was rejected by admin.'], 403);
         }

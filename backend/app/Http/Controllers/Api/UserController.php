@@ -66,9 +66,18 @@ class UserController extends Controller
         return response()->json($user->load('team'));
     }
 
+    public function pause(User $user): JsonResponse
+    {
+        $user->update(['approval_status' => 'paused']);
+        $user->tokens()->delete();
+
+        return response()->json($user->load('team'));
+    }
+
     public function reject(User $user): JsonResponse
     {
         $user->update(['approval_status' => 'rejected']);
+        $user->tokens()->delete();
 
         return response()->json($user->load('team'));
     }

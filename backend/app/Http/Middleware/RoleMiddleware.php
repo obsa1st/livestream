@@ -12,7 +12,13 @@ class RoleMiddleware
     {
         $user = $request->user();
 
-        if (!$user || !$user->hasRole(...$roles)) {
+        if (!$user || $user->approval_status !== 'approved') {
+            return response()->json([
+                'message' => 'Account is not active or has been paused.',
+            ], 403);
+        }
+
+        if (!$user->hasRole(...$roles)) {
             return response()->json([
                 'message' => 'Forbidden: insufficient role permissions.',
                 'required_roles' => $roles,

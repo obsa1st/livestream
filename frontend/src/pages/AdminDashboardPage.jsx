@@ -210,6 +210,11 @@ export default function AdminDashboardPage() {
     loadAll();
   };
 
+  const pauseUser = async (userId) => {
+    await api.post(`/users/${userId}/pause`);
+    loadAll();
+  };
+
   const rejectUser = async (userId) => {
     await api.post(`/users/${userId}/reject`);
     loadAll();
@@ -552,7 +557,7 @@ export default function AdminDashboardPage() {
               <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950/70 px-3 py-2.5">
                 <div>
                   <span className="font-semibold text-white">{u.name}</span>{' '}
-                  <span className="text-slate-400 font-normal">({u.email})</span>
+                  <span className="text-slate-400 font-normal">({u.username || u.email})</span>
                   <div className="text-xs text-slate-400 mt-0.5">
                     <span className="uppercase text-emerald-400 font-semibold">{u.role}</span>
                     {u.team ? ` • ${u.team.name}` : ''}
@@ -561,6 +566,8 @@ export default function AdminDashboardPage() {
                       className={`uppercase font-semibold ${
                         u.approval_status === 'pending'
                           ? 'text-amber-300'
+                          : u.approval_status === 'paused'
+                          ? 'text-orange-400'
                           : u.approval_status === 'rejected'
                           ? 'text-rose-400'
                           : 'text-emerald-300'
@@ -571,15 +578,24 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
-                {u.role === 'team_manager' && (
-                  <div className="flex items-center gap-2">
+                {u.role !== 'admin' && (
+                  <div className="flex flex-wrap items-center gap-2">
                     {u.approval_status !== 'approved' && (
                       <button
                         type="button"
                         onClick={() => approveUser(u.id)}
                         className="rounded border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50"
                       >
-                        Approve
+                        {u.approval_status === 'paused' ? 'Release' : 'Approve'}
+                      </button>
+                    )}
+                    {u.approval_status === 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() => pauseUser(u.id)}
+                        className="rounded border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-900/50"
+                      >
+                        Pause
                       </button>
                     )}
                     {u.approval_status !== 'rejected' && (
