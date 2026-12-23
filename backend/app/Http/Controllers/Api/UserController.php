@@ -52,8 +52,13 @@ class UserController extends Controller
         return response()->json($user->load('team'));
     }
 
-    public function destroy(User $user): JsonResponse
+    public function destroy(Request $request, User $user): JsonResponse
     {
+        if ((int) $request->user()->id === (int) $user->id) {
+            return response()->json(['message' => 'You cannot delete your own admin account.'], 422);
+        }
+
+        $user->tokens()->delete();
         $user->delete();
 
         return response()->json(['message' => 'User deleted.']);

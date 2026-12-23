@@ -220,6 +220,12 @@ export default function AdminDashboardPage() {
     loadAll();
   };
 
+  const deleteUser = async (userId) => {
+    if (!window.confirm('Are you sure you want to permanently delete this user?')) return;
+    await api.delete(`/users/${userId}`);
+    loadAll();
+  };
+
   const saveRegistrationWindow = async (e) => {
     e.preventDefault();
     setRegMessage('');
@@ -607,6 +613,13 @@ export default function AdminDashboardPage() {
                         Reject
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => deleteUser(u.id)}
+                      className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-rose-400 hover:bg-rose-950/50"
+                    >
+                      Delete
+                    </button>
                   </div>
                 )}
               </div>
