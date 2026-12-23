@@ -24,7 +24,6 @@ export default function AdminDashboardPage() {
     status: 'scheduled',
   });
   const [editingFixtureId, setEditingFixtureId] = useState(null);
-  const [userForm, setUserForm] = useState({ name: '', email: '', password: 'password', role: 'referee', team_id: '' });
   const [regWindow, setRegWindow] = useState({ is_open: true, starts_at: '', ends_at: '', is_currently_open: true });
   const [regMessage, setRegMessage] = useState('');
 
@@ -192,16 +191,6 @@ export default function AdminDashboardPage() {
     if (!window.confirm('Are you sure you want to delete this match?')) return;
     await api.delete(`/fixtures/${fixtureId}`);
     if (editingFixtureId === fixtureId) cancelEditFixture();
-    loadAll();
-  };
-
-  const createUser = async (e) => {
-    e.preventDefault();
-    await api.post('/users', {
-      ...userForm,
-      team_id: userForm.team_id ? Number(userForm.team_id) : null,
-    });
-    setUserForm({ name: '', email: '', password: 'password', role: 'referee', team_id: '' });
     loadAll();
   };
 
@@ -534,97 +523,73 @@ export default function AdminDashboardPage() {
       )}
 
       {tab === 'users' && (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <form onSubmit={createUser} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
-            <h2 className="font-bold text-white">Create User Account</h2>
-            <input required placeholder="Name" value={userForm.name} onChange={(e) => setUserForm({ ...userForm, name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-            <input required type="email" placeholder="Email" value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-            <input required type="password" placeholder="Password" value={userForm.password} onChange={(e) => setUserForm({ ...userForm, password: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-            <select value={userForm.role} onChange={(e) => setUserForm({ ...userForm, role: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
-              <option value="admin">Admin</option>
-              <option value="referee">Referee</option>
-              <option value="team_manager">Team Manager</option>
-              <option value="public">Public Viewer</option>
-            </select>
-            {userForm.role === 'team_manager' && (
-              <select value={userForm.team_id} onChange={(e) => setUserForm({ ...userForm, team_id: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
-                <option value="">Assign Team</option>
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
-              </select>
-            )}
-            <button type="submit" className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-bold text-slate-950">Create User</button>
-          </form>
-
-          <div className="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2 text-sm">
-            <h2 className="font-bold text-white mb-3">System Users ({users.length})</h2>
-            {users.map((u) => (
-              <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950/70 px-3 py-2.5">
-                <div>
-                  <span className="font-semibold text-white">{u.name}</span>{' '}
-                  <span className="text-slate-400 font-normal">({u.username || u.email})</span>
-                  <div className="text-xs text-slate-400 mt-0.5">
-                    <span className="uppercase text-emerald-400 font-semibold">{u.role}</span>
-                    {u.team ? ` • ${u.team.name}` : ''}
-                    {' • '}
-                    <span
-                      className={`uppercase font-semibold ${
-                        u.approval_status === 'pending'
-                          ? 'text-amber-300'
-                          : u.approval_status === 'paused'
-                          ? 'text-orange-400'
-                          : u.approval_status === 'rejected'
-                          ? 'text-rose-400'
-                          : 'text-emerald-300'
-                      }`}
-                    >
-                      {u.approval_status || 'approved'}
-                    </span>
-                  </div>
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2 text-sm">
+          <h2 className="font-bold text-white mb-3">System Users ({users.length})</h2>
+          {users.map((u) => (
+            <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950/70 px-3 py-2.5">
+              <div>
+                <span className="font-semibold text-white">{u.name}</span>{' '}
+                <span className="text-slate-400 font-normal">({u.username || u.email})</span>
+                <div className="text-xs text-slate-400 mt-0.5">
+                  <span className="uppercase text-emerald-400 font-semibold">{u.role}</span>
+                  {u.team ? ` • ${u.team.name}` : ''}
+                  {' • '}
+                  <span
+                    className={`uppercase font-semibold ${
+                      u.approval_status === 'pending'
+                        ? 'text-amber-300'
+                        : u.approval_status === 'paused'
+                        ? 'text-orange-400'
+                        : u.approval_status === 'rejected'
+                        ? 'text-rose-400'
+                        : 'text-emerald-300'
+                    }`}
+                  >
+                    {u.approval_status || 'approved'}
+                  </span>
                 </div>
+              </div>
 
-                {u.role !== 'admin' && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {u.approval_status !== 'approved' && (
-                      <button
-                        type="button"
-                        onClick={() => approveUser(u.id)}
-                        className="rounded border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50"
-                      >
-                        {u.approval_status === 'paused' ? 'Release' : 'Approve'}
-                      </button>
-                    )}
-                    {u.approval_status === 'approved' && (
-                      <button
-                        type="button"
-                        onClick={() => pauseUser(u.id)}
-                        className="rounded border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-900/50"
-                      >
-                        Pause
-                      </button>
-                    )}
-                    {u.approval_status !== 'rejected' && (
-                      <button
-                        type="button"
-                        onClick={() => rejectUser(u.id)}
-                        className="rounded border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-900/50"
-                      >
-                        Reject
-                      </button>
-                    )}
+              {u.role !== 'admin' && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {u.approval_status !== 'approved' && (
                     <button
                       type="button"
-                      onClick={() => deleteUser(u.id)}
-                      className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-rose-400 hover:bg-rose-950/50"
+                      onClick={() => approveUser(u.id)}
+                      className="rounded border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50"
                     >
-                      Delete
+                      {u.approval_status === 'paused' ? 'Release' : 'Approve'}
                     </button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+                  )}
+                  {u.approval_status === 'approved' && (
+                    <button
+                      type="button"
+                      onClick={() => pauseUser(u.id)}
+                      className="rounded border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-900/50"
+                    >
+                      Pause
+                    </button>
+                  )}
+                  {u.approval_status !== 'rejected' && (
+                    <button
+                      type="button"
+                      onClick={() => rejectUser(u.id)}
+                      className="rounded border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-900/50"
+                    >
+                      Reject
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => deleteUser(u.id)}
+                    className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-rose-400 hover:bg-rose-950/50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       )}
 
