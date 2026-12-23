@@ -47,7 +47,7 @@ export default function Navbar() {
             Teams
           </NavLink>
 
-          {user && (user.role === 'referee' || user.role === 'admin') && (
+          {user && user.role === 'referee' && (
             <NavLink to="/referee" className={navClass}>
               Referee Console
             </NavLink>
@@ -122,7 +122,7 @@ export default function Navbar() {
             Teams
           </NavLink>
 
-          {user && (user.role === 'referee' || user.role === 'admin') && (
+          {user && user.role === 'referee' && (
             <NavLink to="/referee" onClick={closeMenu} className={navClass}>
               Referee Console
             </NavLink>

@@ -27,7 +27,7 @@ export default function App() {
             <Route
               path="/referee"
               element={
-                <ProtectedRoute roles={['referee', 'admin']}>
+                <ProtectedRoute roles={['referee']}>
                   <RefereeConsolePage />
                 </ProtectedRoute>
               }
