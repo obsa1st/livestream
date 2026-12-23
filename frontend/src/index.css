@@ -4,4 +4,19 @@
   body {
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href] {
+    cursor: pointer;
+    transition: all 150ms ease;
+  }
+
+  button:not(:disabled):hover {
+    filter: brightness(1.1);
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
