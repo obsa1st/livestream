@@ -13,12 +13,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loginRole, setLoginRole] = useState('');
   const [signupForm, setSignupForm] = useState({
+    role: 'team_manager',
     name: '',
     username: '',
     password: '',
     competition_id: '',
     team_name: '',
     team_short_code: '',
+    license_level: 'National',
+    nationality: '',
   });
 
   const [error, setError] = useState('');
@@ -48,13 +51,34 @@ export default function LoginPage() {
     setError('');
     setSuccess('');
     try {
-      const res = await api.post('/auth/register', {
-        ...signupForm,
-        role: 'team_manager',
-        competition_id: Number(signupForm.competition_id),
-      });
+      const payload = {
+        role: signupForm.role,
+        name: signupForm.name,
+        username: signupForm.username,
+        password: signupForm.password,
+      };
+      if (signupForm.role === 'team_manager') {
+        payload.competition_id = Number(signupForm.competition_id);
+        payload.team_name = signupForm.team_name;
+        payload.team_short_code = signupForm.team_short_code;
+      } else {
+        payload.license_level = signupForm.license_level;
+        payload.nationality = signupForm.nationality;
+      }
+
+      const res = await api.post('/auth/register', payload);
       setSuccess(res.data.message || 'Registration submitted! Wait for admin approval.');
-      setSignupForm({ name: '', username: '', password: '', competition_id: '', team_name: '', team_short_code: '' });
+      setSignupForm({
+        role: signupForm.role,
+        name: '',
+        username: '',
+        password: '',
+        competition_id: '',
+        team_name: '',
+        team_short_code: '',
+        license_level: 'National',
+        nationality: '',
+      });
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
     }
@@ -88,17 +112,21 @@ export default function LoginPage() {
               mode === 'signup' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-950 text-slate-300 border border-slate-800'
             }`}
           >
-            Team Manager Sign Up
+            Sign Up
           </button>
         </div>
 
         <h1 className="text-2xl font-extrabold text-white">
-          {mode === 'login' ? 'Sign In' : 'Team Manager Registration'}
+          {mode === 'login'
+            ? 'Sign In'
+            : signupForm.role === 'referee'
+            ? 'Referee Registration'
+            : 'Team Manager Registration'}
         </h1>
         <p className="mt-1 text-sm text-slate-400">
           {mode === 'login'
             ? 'Access role-based match control consoles'
-            : 'Register with your username & password (requires Admin approval)'}
+            : 'Register by your role with username & password (requires Admin approval)'}
         </p>
 
         {error && (
@@ -144,9 +172,10 @@ export default function LoginPage() {
                 onChange={(e) => setLoginRole(e.target.value)}
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               >
-                <option value="">Auto (Team Manager / Username)</option>
+                <option value="">Auto (Username / Email)</option>
                 <option value="admin">Admin</option>
                 <option value="referee">Referee</option>
+                <option value="team_manager">Team Manager</option>
               </select>
             </div>
             <button
@@ -158,6 +187,17 @@ export default function LoginPage() {
           </form>
         ) : (
           <form onSubmit={handleSignup} className="mt-6 space-y-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Select Your Role</label>
+              <select
+                value={signupForm.role}
+                onChange={(e) => setSignupForm({ ...signupForm, role: e.target.value })}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              >
+                <option value="team_manager">Team Manager</option>
+                <option value="referee">Referee / Match Official</option>
+              </select>
+            </div>
             <div>
               <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Full Name</label>
               <input
@@ -190,44 +230,76 @@ export default function LoginPage() {
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Select Competition</label>
-              <select
-                required
-                value={signupForm.competition_id}
-                onChange={(e) => setSignupForm({ ...signupForm, competition_id: e.target.value })}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-              >
-                <option value="">-- Choose Competition --</option>
-                {competitions.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.season})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Team Name</label>
-              <input
-                type="text"
-                required
-                placeholder="Enter your team name"
-                value={signupForm.team_name}
-                onChange={(e) => setSignupForm({ ...signupForm, team_name: e.target.value })}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Team Short Code (Optional)</label>
-              <input
-                type="text"
-                maxLength={5}
-                placeholder="e.g. MUN"
-                value={signupForm.team_short_code}
-                onChange={(e) => setSignupForm({ ...signupForm, team_short_code: e.target.value.toUpperCase() })}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-              />
-            </div>
+
+            {signupForm.role === 'team_manager' ? (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Select Competition</label>
+                  <select
+                    required
+                    value={signupForm.competition_id}
+                    onChange={(e) => setSignupForm({ ...signupForm, competition_id: e.target.value })}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  >
+                    <option value="">-- Choose Competition --</option>
+                    {competitions.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.season})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Team Name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter your team name"
+                    value={signupForm.team_name}
+                    onChange={(e) => setSignupForm({ ...signupForm, team_name: e.target.value })}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Team Short Code (Optional)</label>
+                  <input
+                    type="text"
+                    maxLength={5}
+                    placeholder="e.g. MUN"
+                    value={signupForm.team_short_code}
+                    onChange={(e) => setSignupForm({ ...signupForm, team_short_code: e.target.value.toUpperCase() })}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">License Level</label>
+                  <select
+                    value={signupForm.license_level}
+                    onChange={(e) => setSignupForm({ ...signupForm, license_level: e.target.value })}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  >
+                    <option value="FIFA">FIFA</option>
+                    <option value="FIFA Elite">FIFA Elite</option>
+                    <option value="National">National</option>
+                    <option value="Regional">Regional</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Nationality (Optional)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Ethiopia"
+                    value={signupForm.nationality}
+                    onChange={(e) => setSignupForm({ ...signupForm, nationality: e.target.value })}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+              </>
+            )}
+
             <button
               type="submit"
               className="w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400"

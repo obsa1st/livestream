@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Referee;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -58,27 +59,31 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'username' => ['required_if:role,team_manager', 'nullable', 'string', 'max:100', 'alpha_dash'],
-            'email' => ['required_unless:role,team_manager', 'nullable', 'email', 'unique:users,email'],
+            'username' => ['required_if:role,team_manager,referee', 'nullable', 'string', 'max:100', 'alpha_dash'],
+            'email' => ['required_unless:role,team_manager,referee', 'nullable', 'email', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6'],
-            'role' => ['sometimes', 'in:public,team_manager'],
+            'role' => ['sometimes', 'in:public,team_manager,referee'],
             'team_id' => ['nullable', 'exists:teams,id'],
             'competition_id' => ['required_if:role,team_manager', 'nullable', 'exists:competitions,id'],
             'team_name' => ['required_if:role,team_manager', 'nullable', 'string', 'max:255'],
             'team_short_code' => ['nullable', 'string', 'max:5'],
+            'license_level' => ['nullable', 'string', 'max:50'],
+            'nationality' => ['nullable', 'string', 'max:80'],
         ]);
 
         $role = $data['role'] ?? 'public';
         $isTeamManager = $role === 'team_manager';
+        $isReferee = $role === 'referee';
+        $needsApproval = $isTeamManager || $isReferee;
         $username = !empty($data['username']) ? trim($data['username']) : null;
 
-        if ($isTeamManager && $username && User::where('username', $username)->exists()) {
+        if ($needsApproval && $username && User::where('username', $username)->exists()) {
             return response()->json(['message' => 'This username is already taken. Please choose another.'], 422);
         }
 
         $email = !empty($data['email'])
             ? trim($data['email'])
-            : strtolower($username) . '@team.local';
+            : strtolower($username) . ($isReferee ? '@referee.local' : '@team.local');
 
         if (User::where('email', $email)->exists()) {
             return response()->json(['message' => 'This username or email is already registered.'], 422);
@@ -113,14 +118,25 @@ class AuthController extends Controller
             'password' => Hash::make($data['password']),
             'role' => $role,
             'team_id' => $isTeamManager ? $teamId : null,
-            'approval_status' => $isTeamManager ? 'pending' : 'approved',
+            'approval_status' => $needsApproval ? 'pending' : 'approved',
         ]);
 
-        if ($isTeamManager) {
+        if ($isReferee) {
+            Referee::create([
+                'user_id' => $user->id,
+                'name' => $data['name'],
+                'license_level' => !empty($data['license_level']) ? trim($data['license_level']) : 'National',
+                'nationality' => !empty($data['nationality']) ? trim($data['nationality']) : null,
+                'is_active' => true,
+            ]);
+        }
+
+        if ($needsApproval) {
+            $roleLabel = $isReferee ? 'Referee' : 'Team manager';
             return response()->json([
                 'pending_approval' => true,
-                'message' => 'Team manager registration submitted. Please wait for admin approval.',
-                'user' => $user->load('team'),
+                'message' => "{$roleLabel} registration submitted. Please wait for admin approval.",
+                'user' => $user->load('team', 'refereeProfile'),
             ], 201);
         }
 

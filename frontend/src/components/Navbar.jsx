@@ -195,7 +195,7 @@ export default function Navbar() {
                 onClick={closeMenu}
                 className="w-full text-center rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950"
               >
-                Sign In / Team Manager Sign Up
+                Sign In / Sign Up
               </Link>
             )}
           </div>
