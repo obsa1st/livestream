@@ -54,7 +54,8 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email'],
+            'username' => ['required_if:role,team_manager', 'nullable', 'string', 'max:100', 'alpha_dash'],
+            'email' => ['required_unless:role,team_manager', 'nullable', 'email', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6'],
             'role' => ['sometimes', 'in:public,team_manager'],
             'team_id' => ['nullable', 'exists:teams,id'],
@@ -65,6 +66,20 @@ class AuthController extends Controller
 
         $role = $data['role'] ?? 'public';
         $isTeamManager = $role === 'team_manager';
+        $username = !empty($data['username']) ? trim($data['username']) : null;
+
+        if ($isTeamManager && $username && User::where('username', $username)->exists()) {
+            return response()->json(['message' => 'This username is already taken. Please choose another.'], 422);
+        }
+
+        $email = !empty($data['email'])
+            ? trim($data['email'])
+            : strtolower($username) . '@team.local';
+
+        if (User::where('email', $email)->exists()) {
+            return response()->json(['message' => 'This username or email is already registered.'], 422);
+        }
+
         $teamId = $data['team_id'] ?? null;
 
         if ($isTeamManager && !$teamId && !empty($data['team_name'])) {
@@ -89,7 +104,8 @@ class AuthController extends Controller
 
         $user = User::create([
             'name' => $data['name'],
-            'email' => $data['email'],
+            'username' => $username,
+            'email' => $email,
             'password' => Hash::make($data['password']),
             'role' => $role,
             'team_id' => $isTeamManager ? $teamId : null,

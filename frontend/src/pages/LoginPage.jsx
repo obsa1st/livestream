@@ -14,7 +14,7 @@ export default function LoginPage() {
   const [loginRole, setLoginRole] = useState('');
   const [signupForm, setSignupForm] = useState({
     name: '',
-    email: '',
+    username: '',
     password: '',
     competition_id: '',
     team_name: '',
@@ -54,7 +54,7 @@ export default function LoginPage() {
         competition_id: Number(signupForm.competition_id),
       });
       setSuccess(res.data.message || 'Registration submitted! Wait for admin approval.');
-      setSignupForm({ name: '', email: '', password: '', competition_id: '', team_name: '', team_short_code: '' });
+      setSignupForm({ name: '', username: '', password: '', competition_id: '', team_name: '', team_short_code: '' });
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
     }
@@ -98,7 +98,7 @@ export default function LoginPage() {
         <p className="mt-1 text-sm text-slate-400">
           {mode === 'login'
             ? 'Access role-based match control consoles'
-            : 'Register with your own email & password (requires Admin approval)'}
+            : 'Register with your username & password (requires Admin approval)'}
         </p>
 
         {error && (
@@ -144,7 +144,7 @@ export default function LoginPage() {
                 onChange={(e) => setLoginRole(e.target.value)}
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               >
-                <option value="">Auto (Team Manager / Email)</option>
+                <option value="">Auto (Team Manager / Username)</option>
                 <option value="admin">Admin</option>
                 <option value="referee">Referee</option>
               </select>
@@ -169,12 +169,13 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Your Email</label>
+              <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">Username</label>
               <input
-                type="email"
+                type="text"
                 required
-                value={signupForm.email}
-                onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })}
+                placeholder="Choose a username (letters, numbers, _ or -)"
+                value={signupForm.username}
+                onChange={(e) => setSignupForm({ ...signupForm, username: e.target.value })}
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               />
             </div>
