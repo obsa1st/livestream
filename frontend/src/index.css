@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Embedded photo data is not markup; keep Tailwind from scanning it. */
+@source not "./assets/developerPhoto.js";
 
 @layer base {
   html {

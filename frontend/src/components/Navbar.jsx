@@ -9,6 +9,7 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [developerOpen, setDeveloperOpen] = useState(false);
+  const [developerPhoto, setDeveloperPhoto] = useState(null);
 
   useEffect(() => {
     const handler = (e) => {
@@ -31,6 +32,10 @@ export default function Navbar() {
   const openDeveloper = () => {
     closeMenu();
     setDeveloperOpen(true);
+    // Load the embedded photo only on tap, keeping it out of first load.
+    if (!developerPhoto) {
+      import('../assets/developerPhoto').then((mod) => setDeveloperPhoto(mod.default));
+    }
   };
 
   const handleInstall = async () => {
@@ -273,10 +278,10 @@ export default function Navbar() {
           </button>
 
           <img
-            src="https://avatars.githubusercontent.com/u/167961819?v=4"
+            src={developerPhoto || 'https://avatars.githubusercontent.com/u/167961819?v=4'}
             alt="Developer photo"
             loading="lazy"
-            className="mx-auto h-28 w-28 rounded-full border-4 border-emerald-500/50 object-cover"
+            className="mx-auto h-28 w-28 rounded-full border-4 border-emerald-500/50 object-cover object-top"
           />
           <h2 className="mt-4 text-xl font-extrabold tracking-tight text-white">obsa</h2>
           <p className="mt-1 text-sm font-semibold uppercase tracking-wider text-emerald-400">
