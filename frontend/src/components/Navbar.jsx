@@ -224,7 +224,7 @@ export default function Navbar() {
 
     {/* Mobile Bottom Navigation Bar */}
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-800/90 bg-slate-950/95 backdrop-blur-lg">
-      <div className={`grid items-center ${user ? 'grid-cols-4' : 'grid-cols-3'}`}>
+      <div className={`grid items-center ${user ? 'grid-cols-5' : 'grid-cols-4'}`}>
         <NavLink to="/" className={mobileTabClass} end>
           <Radio className="h-4 w-4" />
           <span>Scores</span>
@@ -253,6 +253,11 @@ export default function Navbar() {
             <span>Squad</span>
           </NavLink>
         ) : null}
+        {/* Developer tab at the bottom-right, beside Teams */}
+        <button type="button" onClick={openDeveloper} className={mobileTabClass({ isActive: false })}>
+          <Braces className="h-4 w-4" />
+          <span>Developer</span>
+        </button>
       </div>
     </nav>
     
