@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Shield, Trophy, Radio, Users, LogOut, Menu, X, Download } from 'lucide-react';
+import { Shield, Trophy, Radio, Users, LogOut, Menu, X, Download, Braces, Github } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
@@ -8,6 +8,7 @@ export default function Navbar() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [developerOpen, setDeveloperOpen] = useState(false);
 
   useEffect(() => {
     const handler = (e) => {
@@ -17,6 +18,20 @@ export default function Navbar() {
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
+
+  useEffect(() => {
+    if (!developerOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setDeveloperOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [developerOpen]);
+
+  const openDeveloper = () => {
+    closeMenu();
+    setDeveloperOpen(true);
+  };
 
   const handleInstall = async () => {
     if (!installPrompt) return;
@@ -69,6 +84,11 @@ export default function Navbar() {
           <NavLink to="/teams" className={navClass}>
             Teams
           </NavLink>
+          <button type="button" onClick={openDeveloper} className={navClass({ isActive: false })}>
+            <span className="inline-flex items-center gap-1.5">
+              <Braces className="h-4 w-4" /> Developer
+            </span>
+          </button>
 
           {user && user.role === 'referee' && (
             <NavLink to="/referee" className={navClass}>
@@ -147,6 +167,15 @@ export default function Navbar() {
           <NavLink to="/teams" onClick={closeMenu} className={navClass}>
             Teams
           </NavLink>
+          <button
+            type="button"
+            onClick={openDeveloper}
+            className="px-3 py-2 rounded-lg text-sm font-medium transition block w-full text-left text-slate-300 hover:text-white hover:bg-slate-800"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Braces className="h-4 w-4" /> Developer
+            </span>
+          </button>
 
           {user && user.role === 'referee' && (
             <NavLink to="/referee" onClick={closeMenu} className={navClass}>
@@ -221,6 +250,69 @@ export default function Navbar() {
         ) : null}
       </div>
     </nav>
+    
+    {developerOpen && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm px-4"
+        onClick={() => setDeveloperOpen(false)}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Developer information"
+      >
+        <div
+          className="relative w-full max-w-sm rounded-3xl border border-slate-800 bg-slate-900 p-6 text-center shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => setDeveloperOpen(false)}
+            className="absolute right-4 top-4 rounded-lg border border-slate-800 bg-slate-950 p-1.5 text-slate-400 hover:text-white"
+            aria-label="Close developer information"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          <img
+            src="https://avatars.githubusercontent.com/u/167961819?v=4"
+            alt="Developer photo"
+            loading="lazy"
+            className="mx-auto h-28 w-28 rounded-full border-4 border-emerald-500/50 object-cover"
+          />
+          <h2 className="mt-4 text-xl font-extrabold tracking-tight text-white">obsa</h2>
+          <p className="mt-1 text-sm font-semibold uppercase tracking-wider text-emerald-400">
+            Developer
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            Developer of PitchControl — the Football Match Control System for live scores,
+            match clocks, standings and fixtures.
+          </p>
+
+          <div className="mt-5 space-y-2 text-left text-sm">
+            <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5">
+              <span className="text-slate-500">GitHub</span>
+              <span className="font-semibold text-slate-200">@obsa1st</span>
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5">
+              <span className="text-slate-500">Project</span>
+              <span className="font-semibold text-slate-200">PitchControl</span>
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5">
+              <span className="text-slate-500">Built with</span>
+              <span className="font-semibold text-slate-200">React • Laravel • Socket.IO</span>
+            </div>
+          </div>
+
+          <a
+            href="https://github.com/obsa1st"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+          >
+            <Github className="h-4 w-4" /> View GitHub Profile
+          </a>
+        </div>
+      </div>
+    )}
     </>
   );
 }
