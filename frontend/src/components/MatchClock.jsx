@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 
-export default function MatchClock({ fixture, compact = false }) {
+function MatchClock({ fixture, compact = false }) {
   const clock = fixture?.clock_state || {
     is_running: false,
     elapsed_seconds: 0,
@@ -9,17 +9,29 @@ export default function MatchClock({ fixture, compact = false }) {
   };
 
   const [elapsed, setElapsed] = useState(Math.max(0, Math.floor(clock.elapsed_seconds || 0)));
+  // Anchor to wall-clock time so the display stays correct even when the
+  // browser throttles timers in a background tab.
+  const anchorRef = useRef({ base: Math.max(0, Math.floor(clock.elapsed_seconds || 0)), at: Date.now() });
 
   useEffect(() => {
-    setElapsed(Math.max(0, Math.floor(clock.elapsed_seconds || 0)));
+    const base = Math.max(0, Math.floor(clock.elapsed_seconds || 0));
+    anchorRef.current = { base, at: Date.now() };
+    setElapsed(base);
   }, [clock.elapsed_seconds, fixture?.status, fixture?.updated_at]);
 
   useEffect(() => {
     if (!clock.is_running) return;
-    const id = setInterval(() => {
-      setElapsed((prev) => prev + 1);
-    }, 1000);
-    return () => clearInterval(id);
+    const tick = () => {
+      if (document.hidden) return;
+      const { base, at } = anchorRef.current;
+      setElapsed(base + Math.floor((Date.now() - at) / 1000));
+    };
+    const id = setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, [clock.is_running]);
 
   const totalSeconds = Math.max(0, Math.floor(elapsed));
@@ -80,3 +92,5 @@ export default function MatchClock({ fixture, compact = false }) {
     </div>
   );
 }
+
+export default memo(MatchClock);

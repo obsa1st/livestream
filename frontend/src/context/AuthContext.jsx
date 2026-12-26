@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
@@ -20,16 +20,16 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = async (email, password, role = null) => {
+  const login = useCallback(async (email, password, role = null) => {
     const payload = { email, password };
     if (role) payload.role = role;
     const res = await api.post('/auth/login', payload);
     localStorage.setItem('fmcs_token', res.data.token);
     setUser(res.data.user);
     return res.data.user;
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
     } catch {
@@ -37,13 +37,15 @@ export function AuthProvider({ children }) {
     }
     localStorage.removeItem('fmcs_token');
     setUser(null);
-  };
+  }, []);
 
-  return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
-      {children}
-    </AuthContext.Provider>
+  // Stable value so consumers don't re-render on every provider render.
+  const value = useMemo(
+    () => ({ user, loading, login, logout }),
+    [user, loading, login, logout]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

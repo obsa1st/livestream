@@ -10,5 +10,10 @@ const SOCKET_URL =
 
 export const socket = io(SOCKET_URL, {
   autoConnect: true,
+  // WebSocket first avoids the extra polling round-trips; polling stays
+  // as a fallback for restrictive networks.
   transports: ['websocket', 'polling'],
+  timeout: 20000,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 10000,
 });

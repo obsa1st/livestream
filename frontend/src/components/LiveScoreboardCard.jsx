@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Calendar, ChevronDown, ChevronUp } from 'lucide-react';
 import MatchClock from './MatchClock';
@@ -17,7 +17,9 @@ const EVENT_ICON = {
   injury: '🩹',
 };
 
-export default function LiveScoreboardCard({ fixture }) {
+// Memoized: when one match updates over the socket, the other cards
+// keep their fixture object identity and skip re-rendering.
+function LiveScoreboardCard({ fixture }) {
   const [showEvents, setShowEvents] = useState(false);
   const isLive = ['first_half', 'second_half', 'halftime', 'paused'].includes(fixture.status);
   const events = fixture.events || [];
@@ -142,3 +144,5 @@ export default function LiveScoreboardCard({ fixture }) {
     </Link>
   );
 }
+
+export default memo(LiveScoreboardCard);

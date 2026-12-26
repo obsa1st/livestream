@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Shield, Trophy, Radio, Users, LogOut, LogIn, Menu, X, Download } from 'lucide-react';
+import { Shield, Trophy, Radio, Users, LogOut, Menu, X, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
@@ -105,7 +105,7 @@ export default function Navbar() {
             </button>
           )}
           <div className="hidden md:flex items-center gap-3">
-            {user ? (
+            {user && (
               <>
                 <div className="text-right">
                   <div className="text-xs font-semibold text-white">{user.name}</div>
@@ -120,13 +120,6 @@ export default function Navbar() {
                   <LogOut className="h-3.5 w-3.5" /> Logout
                 </button>
               </>
-            ) : (
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
-              >
-                <LogIn className="h-3.5 w-3.5" /> Sign In
-              </Link>
             )}
           </div>
 
@@ -173,8 +166,8 @@ export default function Navbar() {
             </NavLink>
           )}
 
+          {user && (
           <div className="border-t border-slate-800 pt-3 flex items-center justify-between">
-            {user ? (
               <>
                 <div>
                   <div className="text-xs font-semibold text-white">{user.name}</div>
@@ -189,23 +182,15 @@ export default function Navbar() {
                   <LogOut className="h-3.5 w-3.5" /> Logout
                 </button>
               </>
-            ) : (
-              <Link
-                to="/login"
-                onClick={closeMenu}
-                className="w-full text-center rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950"
-              >
-                Sign In / Sign Up
-              </Link>
-            )}
           </div>
+          )}
         </div>
       )}
     </header>
 
     {/* Mobile Bottom Navigation Bar */}
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-800/90 bg-slate-950/95 backdrop-blur-lg">
-      <div className="grid grid-cols-4 items-center">
+      <div className={`grid items-center ${user ? 'grid-cols-4' : 'grid-cols-3'}`}>
         <NavLink to="/" className={mobileTabClass} end>
           <Radio className="h-4 w-4" />
           <span>Scores</span>
@@ -233,12 +218,7 @@ export default function Navbar() {
             <Users className="h-4 w-4" />
             <span>Squad</span>
           </NavLink>
-        ) : (
-          <NavLink to="/login" className={mobileTabClass}>
-            <LogIn className="h-4 w-4" />
-            <span>Sign In</span>
-          </NavLink>
-        )}
+        ) : null}
       </div>
     </nav>
     </>

@@ -1,25 +1,76 @@
-import { useEffect, useState } from 'react';
-import api from '../services/api';
-import { socket } from '../services/socket';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import api, { API_URL } from '../services/api';
 import LiveScoreboardCard from '../components/LiveScoreboardCard';
 
-export default function PublicScoreboardPage() {
-  const [fixtures, setFixtures] = useState([]);
-  const [filter, setFilter] = useState('all');
-  const [loading, setLoading] = useState(true);
-  const [liveBanner, setLiveBanner] = useState(null);
+const CACHE_KEY = 'fmcs_fixtures_cache';
+const DEFAULT_PROD_API = 'https://livestream-tx94.onrender.com/api';
 
-  const loadFixtures = async () => {
+function readCachedFixtures() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function PublicScoreboardPage() {
+  // Show the last known fixtures instantly on repeat visits while fresh
+  // data loads in the background.
+  const [fixtures, setFixtures] = useState(() => readCachedFixtures() || []);
+  const [filter, setFilter] = useState('all');
+  const [loading, setLoading] = useState(() => !readCachedFixtures());
+  const [slow, setSlow] = useState(false);
+  const [error, setError] = useState(false);
+  const [liveBanner, setLiveBanner] = useState(null);
+  const firstLoadRef = useRef(true);
+
+  const loadFixtures = useCallback(async () => {
+    setError(false);
+    const slowTimer = setTimeout(() => setSlow(true), 4000);
     try {
-      const res = await api.get('/fixtures');
-      setFixtures(res.data);
+      // Reuse the fetch index.html started in parallel with the bundle,
+      // but only when it targeted the same API this build uses.
+      let data = null;
+      if (firstLoadRef.current && window.__fixturesPromise && API_URL === DEFAULT_PROD_API) {
+        data = await window.__fixturesPromise;
+        window.__fixturesPromise = null;
+      }
+      if (!Array.isArray(data)) {
+        const res = await api.get('/fixtures');
+        data = res.data;
+      }
+      setFixtures(data);
+    } catch {
+      setError(true);
     } finally {
+      firstLoadRef.current = false;
+      clearTimeout(slowTimer);
+      setSlow(false);
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadFixtures();
+  }, [loadFixtures]);
+
+  // Keep the instant-load cache fresh, including live socket updates.
+  useEffect(() => {
+    if (fixtures.length === 0) return;
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(fixtures));
+    } catch {
+      // Storage full/blocked: caching is best-effort only.
+    }
+  }, [fixtures]);
+
+  useEffect(() => {
+    // Load socket.io after first paint so it is not part of the initial
+    // bundle a visitor has to download before seeing scores.
+    let cancelled = false;
+    let socketRef = null;
 
     const onMatchUpdated = (payload) => {
       if (!payload?.fixture) return;
@@ -39,20 +90,32 @@ export default function PublicScoreboardPage() {
       setFixtures((prev) => prev.filter((f) => f.id !== payload.fixture_id));
     };
 
-    socket.on('match_updated', onMatchUpdated);
-    socket.on('fixture_deleted', onFixtureDeleted);
+    import('../services/socket').then(({ socket }) => {
+      if (cancelled) return;
+      socketRef = socket;
+      socket.on('match_updated', onMatchUpdated);
+      socket.on('fixture_deleted', onFixtureDeleted);
+    });
+
     return () => {
-      socket.off('match_updated', onMatchUpdated);
-      socket.off('fixture_deleted', onFixtureDeleted);
+      cancelled = true;
+      if (socketRef) {
+        socketRef.off('match_updated', onMatchUpdated);
+        socketRef.off('fixture_deleted', onFixtureDeleted);
+      }
     };
   }, []);
 
-  const filtered = fixtures.filter((f) => {
-    if (filter === 'live') return ['first_half', 'second_half', 'halftime', 'paused'].includes(f.status);
-    if (filter === 'upcoming') return f.status === 'scheduled';
-    if (filter === 'finished') return f.status === 'full_time';
-    return true;
-  });
+  const filtered = useMemo(
+    () =>
+      fixtures.filter((f) => {
+        if (filter === 'live') return ['first_half', 'second_half', 'halftime', 'paused'].includes(f.status);
+        if (filter === 'upcoming') return f.status === 'scheduled';
+        if (filter === 'finished') return f.status === 'full_time';
+        return true;
+      }),
+    [fixtures, filter]
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
@@ -102,7 +165,32 @@ export default function PublicScoreboardPage() {
       )}
 
       {loading ? (
-        <div className="text-center py-16 text-slate-400">Loading fixtures...</div>
+        <div aria-busy="true">
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/70" />
+            <div className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/70" />
+            <div className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/70" />
+            <div className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/70" />
+          </div>
+          <p className="mt-6 text-center text-sm text-slate-400">
+            {slow
+              ? 'The server is waking up — this can take a few seconds on the first visit. Hang tight…'
+              : 'Loading fixtures...'}
+          </p>
+        </div>
+      ) : error && fixtures.length === 0 ? (
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-12 text-center text-slate-400">
+          <p>Couldn&apos;t load fixtures. The server may still be waking up.</p>
+          <button
+            onClick={() => {
+              setLoading(true);
+              loadFixtures();
+            }}
+            className="mt-4 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+          >
+            Try again
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-12 text-center text-slate-400">
           No fixtures found for this filter.
