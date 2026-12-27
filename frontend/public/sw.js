@@ -1,7 +1,7 @@
 // Cache-first for hashed build assets (immutable by name), network-first
 // for page navigations, and never cache API/socket traffic so live
 // scores are never stale.
-const CACHE_NAME = 'oro-live-v6';
+const CACHE_NAME = 'oro-live-v7';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   const isHashedAsset = url.pathname.startsWith('/assets/');
-  const isStaticFile = /\.(?:png|jpg|jpeg|svg|webp|ico|webmanifest|css|js)$/.test(url.pathname);
+  const isStaticFile = /\.(?:png|jpg|jpeg|svg|webp|ico|css|js)$/.test(url.pathname);
 
   if (isHashedAsset || isStaticFile) {
     event.respondWith(
