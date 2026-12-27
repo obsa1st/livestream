@@ -1,6 +1,6 @@
 {
-  "name": "PitchControl - Football Match Control",
-  "short_name": "PitchControl",
+  "name": "Oro Live - Football Match Control",
+  "short_name": "Oro Live",
   "description": "Live football match control, real-time scores, standings, and squad management.",
   "start_url": "/",
   "display": "standalone",

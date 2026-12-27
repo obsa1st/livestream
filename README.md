@@ -1,4 +1,4 @@
-# PitchControl — Football Match Control System
+# Oro Live — Football Match Control System
 
 A full-stack Football Match Control System built with **React**, **Laravel**, **MySQL**, and **Socket.IO** for managing competitions, teams, players, referees, lineups, live match clocks, match events, real-time scoreboards, automatic league standings, and PDF/Excel match reports.
 

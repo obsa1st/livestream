@@ -73,7 +73,7 @@ export default function Navbar() {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-slate-950">
             <Radio className="h-5 w-5" />
           </span>
-          <span>PitchControl</span>
+          <span>Oro Live</span>
         </Link>
 
         {/* Desktop Nav */}
@@ -293,7 +293,7 @@ export default function Navbar() {
             Developer
           </p>
           <p className="mt-3 text-sm leading-relaxed text-slate-400">
-            Developer of PitchControl — the Football Match Control System for live scores,
+            Developer of Oro Live — the Football Match Control System for live scores,
             match clocks, standings and fixtures.
           </p>
 
@@ -304,7 +304,7 @@ export default function Navbar() {
             </div>
             <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5">
               <span className="text-slate-500">Project</span>
-              <span className="font-semibold text-slate-200">PitchControl</span>
+              <span className="font-semibold text-slate-200">Oro Live</span>
             </div>
             <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5">
               <span className="text-slate-500">Built with</span>
