@@ -91,9 +91,12 @@ class LiveMatchController extends Controller
         }
 
         $fixture->save();
-        $this->broadcastMatchSnapshot($fixture);
+        // Standings only change when the match ends; pause/resume/stoppage
+        // clicks skip that calculation and the second broadcast.
+        $this->broadcastMatchSnapshot($fixture, null, $action === 'end');
+        $fixture->load(['homeTeam.players', 'awayTeam.players']);
 
-        return response()->json($fixture->fresh(['competition', 'homeTeam', 'awayTeam', 'events.player', 'events.assistPlayer', 'events.team']));
+        return response()->json($fixture);
     }
 
     public function recordEvent(Request $request, Fixture $fixture): JsonResponse
@@ -148,11 +151,13 @@ class LiveMatchController extends Controller
         }
 
         $fixture->refresh();
-        $this->broadcastMatchSnapshot($fixture, $event->load('player', 'assistPlayer', 'team'));
+        $isGoal = in_array($event->event_type, ['goal', 'own_goal', 'penalty_goal'], true);
+        $this->broadcastMatchSnapshot($fixture, $event->load('player', 'assistPlayer', 'team'), $isGoal);
+        $fixture->load(['homeTeam.players', 'awayTeam.players']);
 
         return response()->json([
-            'event' => $event->load('player', 'assistPlayer', 'team'),
-            'fixture' => $fixture->load('homeTeam', 'awayTeam', 'events.player', 'events.assistPlayer', 'events.team'),
+            'event' => $event,
+            'fixture' => $fixture,
         ], 201);
     }
 
@@ -177,9 +182,11 @@ class LiveMatchController extends Controller
             }
         }
 
+        $isGoal = in_array($event->event_type, ['goal', 'own_goal', 'penalty_goal'], true);
         $event->delete();
         $fixture->refresh();
-        $this->broadcastMatchSnapshot($fixture);
+        $this->broadcastMatchSnapshot($fixture, null, $isGoal);
+        $fixture->load(['homeTeam.players', 'awayTeam.players']);
 
         return response()->json(['message' => 'Event removed.', 'fixture' => $fixture]);
     }
@@ -197,7 +204,7 @@ class LiveMatchController extends Controller
         ]);
     }
 
-    private function broadcastMatchSnapshot(Fixture $fixture, ?MatchEvent $latestEvent = null): void
+    private function broadcastMatchSnapshot(Fixture $fixture, ?MatchEvent $latestEvent = null, bool $includeStandings = false): void
     {
         $fixture->load([
             'competition',
@@ -213,7 +220,7 @@ class LiveMatchController extends Controller
             'latest_event' => $latestEvent,
         ], $fixture->id, $fixture->competition_id);
 
-        if ($fixture->competition) {
+        if ($includeStandings && $fixture->competition) {
             $standings = $this->standingsService->calculateForCompetition($fixture->competition, true);
             $this->broadcaster->broadcast('standings_updated', [
                 'competition_id' => $fixture->competition_id,
