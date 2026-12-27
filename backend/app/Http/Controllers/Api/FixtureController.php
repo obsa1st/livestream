@@ -33,7 +33,8 @@ class FixtureController extends Controller
             $query->where('status', $request->string('status'));
         }
 
-        return response()->json($query->get());
+        return response()->json($query->get())
+            ->header('Cache-Control', 'public, max-age=5, stale-while-revalidate=30');
     }
 
     public function show(Fixture $fixture): JsonResponse

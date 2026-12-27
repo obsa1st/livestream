@@ -11,7 +11,8 @@ class CompetitionController extends Controller
 {
     public function index(): JsonResponse
     {
-        return response()->json(Competition::orderByDesc('id')->get());
+        return response()->json(Competition::orderByDesc('id')->get())
+            ->header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
     }
 
     public function show(Competition $competition): JsonResponse

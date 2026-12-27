@@ -36,6 +36,11 @@ export default function App() {
     const warm = () => {
       import('./pages/StandingsPage');
       import('./pages/TeamsPage');
+      // Prefetch the data those pages need into the API cache.
+      import('./services/api').then(({ default: api }) => {
+        api.get('/competitions').catch(() => {});
+        api.get('/teams').catch(() => {});
+      });
     };
     if ('requestIdleCallback' in window) {
       const id = window.requestIdleCallback(warm, { timeout: 4000 });

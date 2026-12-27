@@ -11,7 +11,8 @@ class TeamController extends Controller
 {
     public function index(): JsonResponse
     {
-        return response()->json(Team::with('competition')->withCount('players')->orderBy('name')->get());
+        return response()->json(Team::with('competition')->withCount('players')->orderBy('name')->get())
+            ->header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
     }
 
     public function show(Team $team): JsonResponse
