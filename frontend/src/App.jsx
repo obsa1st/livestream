@@ -45,7 +45,7 @@ function MotionBackground() {
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
       <video
-        className="h-full w-full object-cover opacity-70"
+        className="h-full w-full object-cover"
         src="/api/background-video"
         autoPlay
         muted
@@ -53,7 +53,7 @@ function MotionBackground() {
         playsInline
         preload="auto"
       />
-      <div className="absolute inset-0 bg-slate-950/45" />
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/25 to-slate-950/60" />
     </div>
   );
 }
