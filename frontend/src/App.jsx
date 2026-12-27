@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
@@ -29,6 +29,35 @@ function PageFallback() {
   );
 }
 
+function MotionBackground() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    // Respect reduced-motion and data-saver: keep the plain background.
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const saveData = navigator.connection?.saveData;
+    if (!reduced && !saveData) {
+      // Start after first paint so the video never slows first load.
+      const id = setTimeout(() => setEnabled(true), 300);
+      return () => clearTimeout(id);
+    }
+  }, []);
+  if (!enabled) return null;
+  return (
+    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+      <video
+        className="h-full w-full object-cover opacity-40"
+        src="/api/background-video"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+      />
+      <div className="absolute inset-0 bg-slate-950/60" />
+    </div>
+  );
+}
+
 export default function App() {
   // Warm the two most likely next routes once the browser is idle, so
   // tapping Standings/Teams feels instant without slowing first load.
@@ -53,7 +82,8 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div className="min-h-screen bg-slate-950 text-slate-100 pb-20 md:pb-6">
+        <div className="relative min-h-screen bg-slate-950 text-slate-100 pb-20 md:pb-6">
+          <MotionBackground />
           <Navbar />
           <Suspense fallback={<PageFallback />}>
             <Routes>
