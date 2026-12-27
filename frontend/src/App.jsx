@@ -46,7 +46,7 @@ function MotionBackground() {
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
       <video
         className="h-full w-full object-cover"
-        src="/api/background-video"
+        src="/api/background-video?v=hd"
         autoPlay
         muted
         loop
