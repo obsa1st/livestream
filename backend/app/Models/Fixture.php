@@ -17,6 +17,9 @@ class Fixture extends Model
         'round_name',
         'venue',
         'scheduled_at',
+        'original_scheduled_at',
+        'postponed_at',
+        'postpone_message',
         'status',
         'home_score',
         'away_score',
@@ -36,6 +39,8 @@ class Fixture extends Model
     {
         return [
             'scheduled_at' => 'datetime',
+            'original_scheduled_at' => 'datetime',
+            'postponed_at' => 'datetime',
             'started_at' => 'datetime',
             'half_started_at' => 'datetime',
             'paused_at' => 'datetime',

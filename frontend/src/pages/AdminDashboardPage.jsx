@@ -26,6 +26,9 @@ export default function AdminDashboardPage() {
   const [editingFixtureId, setEditingFixtureId] = useState(null);
   const [regWindow, setRegWindow] = useState({ is_open: true, starts_at: '', ends_at: '', is_currently_open: true });
   const [regMessage, setRegMessage] = useState('');
+  const [postponeTarget, setPostponeTarget] = useState(null);
+  const [postponeForm, setPostponeForm] = useState({ scheduled_at: '', message: '' });
+  const [postingPostpone, setPostingPostpone] = useState(false);
 
   const loadAll = async () => {
     const [c, t, r, f, u, rw] = await Promise.all([
@@ -182,9 +185,25 @@ export default function AdminDashboardPage() {
     });
   };
 
-  const postponeFixture = async (fixtureId) => {
-    await api.post(`/fixtures/${fixtureId}/postpone`);
-    loadAll();
+  const openPostpone = (fixture) => {
+    setPostponeTarget(fixture);
+    setPostponeForm({ scheduled_at: '', message: '' });
+  };
+
+  const postponeFixture = async (e) => {
+    e.preventDefault();
+    if (!postponeTarget || postingPostpone) return;
+    setPostingPostpone(true);
+    try {
+      const res = await api.post(`/fixtures/${postponeTarget.id}/postpone`, {
+        scheduled_at: postponeForm.scheduled_at || null,
+        message: postponeForm.message.trim() || null,
+      });
+      setFixtures((prev) => prev.map((f) => (f.id === res.data.id ? { ...f, ...res.data } : f)));
+      setPostponeTarget(null);
+    } finally {
+      setPostingPostpone(false);
+    }
   };
 
   const deleteFixture = async (fixtureId) => {
@@ -356,7 +375,7 @@ export default function AdminDashboardPage() {
                     {f.status !== 'postponed' && f.status !== 'full_time' && (
                       <button
                         type="button"
-                        onClick={() => postponeFixture(f.id)}
+                        onClick={() => openPostpone(f)}
                         className="rounded border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-900/50"
                       >
                         Postpone
@@ -660,6 +679,80 @@ export default function AdminDashboardPage() {
             >
               Save Registration Schedule
             </button>
+          </form>
+        </div>
+      )}
+    
+      {postponeTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm px-4"
+          onClick={() => setPostponeTarget(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Postpone match and notify public"
+        >
+          <form
+            onSubmit={postponeFixture}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-amber-500/30 bg-slate-900 p-6 shadow-2xl space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-extrabold text-white">Postpone Match</h2>
+              <p className="mt-1 text-sm text-slate-300">
+                {postponeTarget.home_team?.name} vs {postponeTarget.away_team?.name}
+              </p>
+              <p className="text-xs text-slate-400">
+                Scheduled: {new Date(postponeTarget.scheduled_at).toLocaleString(undefined, {
+                  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+                  hour: 'numeric', minute: '2-digit',
+                })}
+              </p>
+              <p className="mt-2 text-xs text-amber-300">
+                This notice will be posted to all public users immediately.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">
+                New Date &amp; Time (leave empty if not decided yet)
+              </label>
+              <input
+                type="datetime-local"
+                value={postponeForm.scheduled_at}
+                onChange={(e) => setPostponeForm({ ...postponeForm, scheduled_at: e.target.value })}
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white [color-scheme:dark] cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Message to Public (optional)</label>
+              <input
+                type="text"
+                maxLength={255}
+                placeholder="e.g. Postponed due to heavy rain"
+                value={postponeForm.message}
+                onChange={(e) => setPostponeForm({ ...postponeForm, message: e.target.value })}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPostponeTarget(null)}
+                className="flex-1 rounded-lg border border-slate-700 bg-slate-800 py-2.5 text-sm font-bold text-white hover:bg-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={postingPostpone}
+                className="flex-1 rounded-lg bg-amber-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-60"
+              >
+                {postingPostpone ? 'Posting…' : 'Postpone & Notify Public'}
+              </button>
+            </div>
           </form>
         </div>
       )}

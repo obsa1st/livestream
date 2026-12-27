@@ -62,6 +62,20 @@ function LiveScoreboardCard({ fixture }) {
         </div>
       </div>
 
+      {fixture.status === 'postponed' && (
+        <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-950/40 px-3.5 py-2.5 text-center text-xs text-amber-100">
+          {fixture.postpone_message || 'This match has been postponed.'}
+          {fixture.original_scheduled_at &&
+          fixture.scheduled_at !== fixture.original_scheduled_at ? (
+            <span className="block mt-1 font-semibold text-emerald-300">
+              New date: {new Date(fixture.scheduled_at).toLocaleString()}
+            </span>
+          ) : (
+            <span className="block mt-1 font-semibold text-amber-300">New date to be announced</span>
+          )}
+        </div>
+      )}
+
       {events.length > 0 && (
         <div className="mt-4 border-t border-slate-800/80 pt-3">
           <button

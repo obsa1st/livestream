@@ -84,6 +84,13 @@ class FixtureController extends Controller
         ]);
 
         $fixture->update($data);
+        if (($data['status'] ?? null) === 'scheduled') {
+            $fixture->forceFill([
+                'original_scheduled_at' => null,
+                'postponed_at' => null,
+                'postpone_message' => null,
+            ])->save();
+        }
         $fixture->load('competition', 'homeTeam', 'awayTeam', 'officials.referee');
 
         $this->broadcaster->broadcast('match_updated', [
@@ -97,17 +104,28 @@ class FixtureController extends Controller
     {
         $data = $request->validate([
             'scheduled_at' => ['nullable', 'date'],
+            'message' => ['nullable', 'string', 'max:255'],
         ]);
 
+        if ($fixture->status !== 'postponed') {
+            $fixture->original_scheduled_at = $fixture->scheduled_at;
+        }
         $fixture->status = 'postponed';
+        $fixture->postponed_at = now();
+        $fixture->postpone_message = $data['message'] ?? null;
         if (!empty($data['scheduled_at'])) {
             $fixture->scheduled_at = $data['scheduled_at'];
         }
         $fixture->save();
         $fixture->load('competition', 'homeTeam', 'awayTeam', 'officials.referee');
 
+        // Notify every public viewer in real time.
         $this->broadcaster->broadcast('match_updated', [
             'fixture' => $fixture,
+            'announcement' => [
+                'type' => 'postponed',
+                'message' => $fixture->postpone_message,
+            ],
         ], $fixture->id, $fixture->competition_id);
 
         return response()->json($fixture);

@@ -110,12 +110,25 @@ export default function PublicScoreboardPage() {
     () =>
       fixtures.filter((f) => {
         if (filter === 'live') return ['first_half', 'second_half', 'halftime', 'paused'].includes(f.status);
-        if (filter === 'upcoming') return f.status === 'scheduled';
+        if (filter === 'upcoming') return ['scheduled', 'postponed'].includes(f.status);
         if (filter === 'finished') return f.status === 'full_time';
         return true;
       }),
     [fixtures, filter]
   );
+
+  const postponed = fixtures.filter((f) => f.status === 'postponed');
+  const formatDayTime = (value) =>
+    value
+      ? new Date(value).toLocaleString(undefined, {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      : null;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
@@ -161,6 +174,44 @@ export default function PublicScoreboardPage() {
           >
             Dismiss
           </button>
+        </div>
+      )}
+
+      {postponed.length > 0 && (
+        <div className="mb-6 space-y-3" role="alert">
+          {postponed.map((f) => {
+            const was = formatDayTime(f.original_scheduled_at || f.scheduled_at);
+            const hasNewDate =
+              f.original_scheduled_at && f.scheduled_at !== f.original_scheduled_at;
+            return (
+              <div
+                key={f.id}
+                className="rounded-2xl border border-amber-500/50 bg-amber-950/40 px-5 py-4"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-slate-950">
+                    Match Postponed
+                  </span>
+                  <span className="font-bold text-white">
+                    {f.home_team?.name} vs {f.away_team?.name}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-amber-100">
+                  {f.postpone_message || 'This match has been postponed by the admin.'}
+                </p>
+                <p className="mt-1 text-sm text-slate-300">
+                  Was scheduled: <span className="font-semibold text-white">{was}</span>
+                  {f.venue ? ` • ${f.venue}` : ''}
+                </p>
+                <p className="text-sm text-slate-300">
+                  New date &amp; time:{' '}
+                  <span className="font-semibold text-emerald-300">
+                    {hasNewDate ? formatDayTime(f.scheduled_at) : 'To be announced'}
+                  </span>
+                </p>
+              </div>
+            );
+          })}
         </div>
       )}
 
