@@ -23,6 +23,6 @@ class StandingsController extends Controller
             'competition' => $competition,
             'include_live' => $includeLive,
             'standings' => $table,
-        ]);
+        ])->header('Cache-Control', 'public, max-age=10, stale-while-revalidate=30');
     }
 }

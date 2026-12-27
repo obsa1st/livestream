@@ -17,10 +17,11 @@ class StandingsService
             ? ['first_half', 'halftime', 'second_half', 'paused', 'full_time']
             : ['full_time'];
 
-        $fixtures = Fixture::with(['homeTeam', 'awayTeam'])
+        // Only the columns the table needs, in one query.
+        $fixtures = Fixture::query()
             ->where('competition_id', $competition->id)
             ->whereIn('status', $statuses)
-            ->get();
+            ->get(['home_team_id', 'away_team_id', 'home_score', 'away_score']);
 
         $table = [];
 
@@ -40,26 +41,21 @@ class StandingsService
             ];
         };
 
-        // Ensure all teams participating in any fixture of this competition appear in the table
-        $allCompetitionFixtures = Fixture::with(['homeTeam', 'awayTeam'])
+        // Every team in the table: teams in any fixture of this competition
+        // plus teams registered directly into it, fetched in one query.
+        $fixtureTeamIds = Fixture::query()
             ->where('competition_id', $competition->id)
-            ->get();
+            ->select('home_team_id', 'away_team_id')
+            ->get()
+            ->flatMap(fn ($f) => [$f->home_team_id, $f->away_team_id]);
 
-        foreach ($allCompetitionFixtures as $f) {
-            if ($f->homeTeam && !isset($table[$f->home_team_id])) {
-                $table[$f->home_team_id] = $initRow($f->homeTeam);
-            }
-            if ($f->awayTeam && !isset($table[$f->away_team_id])) {
-                $table[$f->away_team_id] = $initRow($f->awayTeam);
-            }
-        }
+        $teams = Team::query()
+            ->whereIn('id', $fixtureTeamIds)
+            ->orWhere('competition_id', $competition->id)
+            ->get(['id', 'name', 'short_code']);
 
-        // Also include teams registered directly into this competition
-        $registeredTeams = Team::where('competition_id', $competition->id)->get();
-        foreach ($registeredTeams as $rt) {
-            if (!isset($table[$rt->id])) {
-                $table[$rt->id] = $initRow($rt);
-            }
+        foreach ($teams as $team) {
+            $table[$team->id] = $initRow($team);
         }
 
         foreach ($fixtures as $fixture) {
@@ -68,6 +64,9 @@ class StandingsService
             $hs = (int) $fixture->home_score;
             $as = (int) $fixture->away_score;
 
+            if (!isset($table[$homeId], $table[$awayId])) {
+                continue;
+            }
             $table[$homeId]['played']++;
             $table[$awayId]['played']++;
             $table[$homeId]['goals_for'] += $hs;

@@ -1,38 +1,122 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import api from '../services/api';
 import { socket } from '../services/socket';
 
+const CACHE_KEY = 'oro-live-standings-cache';
+
+function readCache() {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+const StandingRow = memo(function StandingRow({ row }) {
+  return (
+    <tr className="hover:bg-slate-800/40">
+      <td className="px-3 sm:px-4 py-3 font-mono text-slate-400">{row.position}</td>
+      <td className="px-3 sm:px-4 py-3 font-semibold text-white">
+        <span className="sm:hidden">{row.short_code}</span>
+        <span className="hidden sm:inline">{row.team_name}</span>
+        <span className="hidden sm:inline ml-1.5 font-mono text-xs text-slate-500">{row.short_code}</span>
+      </td>
+      <td className="px-2 sm:px-3 py-3 text-center">{row.played}</td>
+      <td className="px-2 sm:px-3 py-3 text-center">{row.won}</td>
+      <td className="px-2 sm:px-3 py-3 text-center">{row.drawn}</td>
+      <td className="px-2 sm:px-3 py-3 text-center">{row.lost}</td>
+      <td className="hidden sm:table-cell px-3 py-3 text-center">{row.goals_for}</td>
+      <td className="hidden sm:table-cell px-3 py-3 text-center">{row.goals_against}</td>
+      <td className="px-2 sm:px-3 py-3 text-center font-mono">
+        {row.goal_difference > 0 ? `+${row.goal_difference}` : row.goal_difference}
+      </td>
+      <td className="px-3 sm:px-4 py-3 text-center font-mono text-base font-extrabold text-emerald-400">
+        {row.points}
+      </td>
+    </tr>
+  );
+});
+
 export default function StandingsPage() {
-  const [competitions, setCompetitions] = useState([]);
-  const [selectedId, setSelectedId] = useState('');
-  const [standings, setStandings] = useState([]);
+  const cacheRef = useRef(readCache());
+  const [competitions, setCompetitions] = useState(cacheRef.current.competitions || []);
+  // Start from the last-viewed competition so the table request fires
+  // immediately, in parallel with the competitions list (no waterfall).
+  const [selectedId, setSelectedId] = useState(cacheRef.current.selectedId || '');
+  const [standings, setStandings] = useState(
+    () => cacheRef.current.tables?.[`${cacheRef.current.selectedId}:true`] || []
+  );
   const [includeLive, setIncludeLive] = useState(true);
+  const [loading, setLoading] = useState(standings.length === 0);
+
+  const saveCache = (patch) => {
+    cacheRef.current = { ...cacheRef.current, ...patch };
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cacheRef.current));
+    } catch {
+      // storage full/unavailable: cache is only an optimization
+    }
+  };
 
   useEffect(() => {
     api.get('/competitions').then((res) => {
       setCompetitions(res.data);
+      saveCache({ competitions: res.data });
       if (res.data.length > 0) {
-        setSelectedId(String(res.data[0].id));
+        setSelectedId((prev) =>
+          prev && res.data.some((c) => String(c.id) === String(prev))
+            ? prev
+            : String(res.data[0].id)
+        );
       }
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (!selectedId) return;
+    const key = `${selectedId}:${includeLive}`;
+    const cached = cacheRef.current.tables?.[key];
+    if (cached) {
+      setStandings(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+    saveCache({ selectedId });
+
+    let cancelled = false;
     api
       .get(`/competitions/${selectedId}/standings`, { params: { include_live: includeLive } })
-      .then((res) => setStandings(res.data.standings));
+      .then((res) => {
+        if (cancelled) return;
+        setStandings(res.data.standings);
+        setLoading(false);
+        saveCache({
+          tables: { ...(cacheRef.current.tables || {}), [key]: res.data.standings },
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     socket.emit('join_competition', Number(selectedId));
 
     const onStandingsUpdated = (payload) => {
       if (String(payload.competition_id) === String(selectedId) && includeLive) {
         setStandings(payload.standings);
+        saveCache({
+          tables: { ...(cacheRef.current.tables || {}), [key]: payload.standings },
+        });
       }
     };
 
     socket.on('standings_updated', onStandingsUpdated);
-    return () => socket.off('standings_updated', onStandingsUpdated);
+    return () => {
+      cancelled = true;
+      socket.off('standings_updated', onStandingsUpdated);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, includeLive]);
 
   return (
@@ -85,30 +169,30 @@ export default function StandingsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/80">
-            {standings.map((row) => (
-              <tr key={row.team_id} className="hover:bg-slate-800/40">
-                <td className="px-3 sm:px-4 py-3 font-mono text-slate-400">{row.position}</td>
-                <td className="px-3 sm:px-4 py-3 font-semibold text-white">
-                  <span className="sm:hidden">{row.short_code}</span>
-                  <span className="hidden sm:inline">{row.team_name}</span>
-                  <span className="hidden sm:inline ml-1.5 font-mono text-xs text-slate-500">{row.short_code}</span>
-                </td>
-                <td className="px-2 sm:px-3 py-3 text-center">{row.played}</td>
-                <td className="px-2 sm:px-3 py-3 text-center">{row.won}</td>
-                <td className="px-2 sm:px-3 py-3 text-center">{row.drawn}</td>
-                <td className="px-2 sm:px-3 py-3 text-center">{row.lost}</td>
-                <td className="hidden sm:table-cell px-3 py-3 text-center">{row.goals_for}</td>
-                <td className="hidden sm:table-cell px-3 py-3 text-center">{row.goals_against}</td>
-                <td className="px-2 sm:px-3 py-3 text-center font-mono">
-                  {row.goal_difference > 0 ? `+${row.goal_difference}` : row.goal_difference}
-                </td>
-                <td className="px-3 sm:px-4 py-3 text-center font-mono text-base font-extrabold text-emerald-400">
-                  {row.points}
-                </td>
-              </tr>
-            ))}
+            {loading && standings.length === 0
+              ? Array.from({ length: 8 }).map((_, i) => (
+                  <tr key={i} className="animate-pulse">
+                    <td className="px-3 sm:px-4 py-3">
+                      <div className="h-4 w-5 rounded bg-slate-800" />
+                    </td>
+                    <td className="px-3 sm:px-4 py-3">
+                      <div className="h-4 w-28 rounded bg-slate-800" />
+                    </td>
+                    {Array.from({ length: 8 }).map((__, j) => (
+                      <td key={j} className="px-2 sm:px-3 py-3">
+                        <div className="mx-auto h-4 w-6 rounded bg-slate-800" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              : standings.map((row) => <StandingRow key={row.team_id} row={row} />)}
           </tbody>
         </table>
+        {!loading && standings.length === 0 && (
+          <p className="px-4 py-8 text-center text-sm text-slate-400">
+            No standings yet for this competition.
+          </p>
+        )}
       </div>
     </div>
   );
