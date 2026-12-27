@@ -4,9 +4,12 @@ import { FileDown, FileSpreadsheet } from 'lucide-react';
 import api, { API_URL } from '../services/api';
 import { socket } from '../services/socket';
 import MatchClock from '../components/MatchClock';
+import { useAuth } from '../context/AuthContext';
 
 export default function MatchDetailPage() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const canSeeOfficials = user?.role === 'referee';
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [latestEvent, setLatestEvent] = useState(null);
@@ -206,19 +209,23 @@ export default function MatchDetailPage() {
             ))}
           </div>
 
-          <h4 className="text-sm font-bold text-white mt-6 mb-2">Match Officials</h4>
-          <div className="space-y-1.5 text-xs text-slate-300">
-            {fixture.officials?.length ? (
-              fixture.officials.map((o) => (
-                <div key={o.id} className="flex justify-between">
-                  <span className="text-slate-400 uppercase">{o.role.replace('_', ' ')}</span>
-                  <span className="font-medium text-white">{o.referee?.name}</span>
-                </div>
-              ))
-            ) : (
-              <p className="text-slate-500">No officials assigned.</p>
-            )}
-          </div>
+          {canSeeOfficials && (
+            <>
+              <h4 className="text-sm font-bold text-white mt-6 mb-2">Match Officials</h4>
+              <div className="space-y-1.5 text-xs text-slate-300">
+                {fixture.officials?.length ? (
+                  fixture.officials.map((o) => (
+                    <div key={o.id} className="flex justify-between">
+                      <span className="text-slate-400 uppercase">{o.role.replace('_', ' ')}</span>
+                      <span className="font-medium text-white">{o.referee?.name}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-slate-500">No officials assigned.</p>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
 

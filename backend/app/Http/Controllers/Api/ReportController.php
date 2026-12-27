@@ -7,6 +7,7 @@ use App\Models\Fixture;
 use App\Services\MatchReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
@@ -15,9 +16,15 @@ class ReportController extends Controller
     {
     }
 
-    public function show(Fixture $fixture): JsonResponse
+    public function show(Request $request, Fixture $fixture): JsonResponse
     {
-        return response()->json($this->reportService->buildStats($fixture));
+        $report = $this->reportService->buildStats($fixture);
+        // Referee/officials are private: only referees may see them.
+        if ($request->user('sanctum')?->role !== 'referee') {
+            $report['fixture']->unsetRelation('officials');
+        }
+
+        return response()->json($report);
     }
 
     public function exportPdf(Fixture $fixture)

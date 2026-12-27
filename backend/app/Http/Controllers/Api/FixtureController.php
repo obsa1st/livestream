@@ -16,14 +16,12 @@ class FixtureController extends Controller
     }
     public function index(Request $request): JsonResponse
     {
-        $query = Fixture::with([
-            'competition',
-            'homeTeam',
-            'awayTeam',
-            'officials.referee',
-            'events.player',
-            'events.team',
-        ])
+        $relations = ['competition', 'homeTeam', 'awayTeam', 'events.player', 'events.team'];
+        // Referee/officials are private: only referees may see them.
+        if ($request->user('sanctum')?->role === 'referee') {
+            $relations[] = 'officials.referee';
+        }
+        $query = Fixture::with($relations)
             ->orderByRaw("CASE WHEN status IN ('first_half','second_half','halftime','paused') THEN 0 WHEN status = 'scheduled' THEN 1 WHEN status = 'postponed' THEN 2 WHEN status = 'full_time' THEN 3 ELSE 4 END")
             ->orderBy('scheduled_at');
 
@@ -39,20 +37,22 @@ class FixtureController extends Controller
             ->header('Cache-Control', 'public, max-age=5, stale-while-revalidate=30');
     }
 
-    public function show(Fixture $fixture): JsonResponse
+    public function show(Request $request, Fixture $fixture): JsonResponse
     {
-        return response()->json(
-            $fixture->load([
-                'competition',
-                'homeTeam.players',
-                'awayTeam.players',
-                'officials.referee',
-                'lineups.player',
-                'events.player',
-                'events.assistPlayer',
-                'events.team',
-            ])
-        );
+        $relations = [
+            'competition',
+            'homeTeam.players',
+            'awayTeam.players',
+            'lineups.player',
+            'events.player',
+            'events.assistPlayer',
+            'events.team',
+        ];
+        if ($request->user('sanctum')?->role === 'referee') {
+            $relations[] = 'officials.referee';
+        }
+
+        return response()->json($fixture->load($relations));
     }
 
     public function store(Request $request): JsonResponse
