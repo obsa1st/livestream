@@ -23,7 +23,9 @@ class FixtureController extends Controller
             'officials.referee',
             'events.player',
             'events.team',
-        ])->orderBy('scheduled_at');
+        ])
+            ->orderByRaw("CASE WHEN status IN ('first_half','second_half','halftime','paused') THEN 0 WHEN status = 'scheduled' THEN 1 WHEN status = 'postponed' THEN 2 WHEN status = 'full_time' THEN 3 ELSE 4 END")
+            ->orderBy('scheduled_at');
 
         if ($request->filled('competition_id')) {
             $query->where('competition_id', $request->integer('competition_id'));

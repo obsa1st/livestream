@@ -106,16 +106,32 @@ export default function PublicScoreboardPage() {
     };
   }, []);
 
-  const filtered = useMemo(
-    () =>
-      fixtures.filter((f) => {
-        if (filter === 'live') return ['first_half', 'second_half', 'halftime', 'paused'].includes(f.status);
+  const filtered = useMemo(() => {
+    // Live matches always come first, then upcoming (soonest first),
+    // postponed, finished (most recent first), cancelled last.
+    const rank = (f) => {
+      if (['first_half', 'second_half', 'halftime', 'paused'].includes(f.status)) return 0;
+      if (f.status === 'scheduled') return 1;
+      if (f.status === 'postponed') return 2;
+      if (f.status === 'full_time') return 3;
+      return 4;
+    };
+    return fixtures
+      .filter((f) => {
+        if (filter === 'live') return rank(f) === 0;
         if (filter === 'upcoming') return ['scheduled', 'postponed'].includes(f.status);
         if (filter === 'finished') return f.status === 'full_time';
         return true;
-      }),
-    [fixtures, filter]
-  );
+      })
+      .sort((a, b) => {
+        const byRank = rank(a) - rank(b);
+        if (byRank !== 0) return byRank;
+        const aTime = new Date(a.scheduled_at).getTime() || 0;
+        const bTime = new Date(b.scheduled_at).getTime() || 0;
+        // Finished: newest first. Everything else: soonest first.
+        return a.status === 'full_time' ? bTime - aTime : aTime - bTime;
+      });
+  }, [fixtures, filter]);
 
   const postponed = fixtures.filter((f) => f.status === 'postponed');
   const formatDayTime = (value) =>
