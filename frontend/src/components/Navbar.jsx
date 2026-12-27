@@ -70,9 +70,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
         <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5 text-white font-bold tracking-tight text-lg">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-slate-950">
-            <Radio className="h-5 w-5" />
-          </span>
+          <img src="/logo.svg" alt="Oro Live logo" className="h-9 w-9 rounded-xl" />
           <span>Oro Live</span>
         </Link>
 
