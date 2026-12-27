@@ -1,7 +1,7 @@
 // Cache-first for hashed build assets (immutable by name), network-first
 // for page navigations, and never cache API/socket traffic so live
 // scores are never stale.
-const CACHE_NAME = 'oro-live-v5';
+const CACHE_NAME = 'oro-live-v6';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

@@ -1,7 +1,7 @@
 {
-  "name": "Oro Live - Football Match Control",
+  "name": "Oro Live",
   "short_name": "Oro Live",
-  "description": "Live football match control, real-time scores, standings, and squad management.",
+  "description": "Oro Live \u2014 live football scores, match clocks, standings, fixtures and results in real time.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#020617",
@@ -9,28 +9,22 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/api/logo",
+      "src": "/api/logo?size=192",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/api/logo",
+      "src": "/api/logo?size=512",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/api/logo",
+      "src": "/api/logo?size=512",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ],
   "id": "/",
