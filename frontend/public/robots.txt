@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /referee
+Disallow: /manager
+Disallow: /login
+
+Sitemap: https://livestream-ugd1.vercel.app/sitemap.xml

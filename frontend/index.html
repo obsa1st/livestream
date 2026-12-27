@@ -4,7 +4,33 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#020617" />
-    <meta name="description" content="Oro Live — live football scores, match clocks, standings and fixtures in real time." />
+    <meta name="description" content="Oro Live — live football scores, match clocks, standings, fixtures and results in real time. Follow every match live on Oro Live." />
+    <meta name="keywords" content="Oro Live, oro live football, live football scores, live scores, football fixtures, league table, standings, match results" />
+    <meta name="author" content="obsa" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://livestream-ugd1.vercel.app/" />
+    <!-- Open Graph / social sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Oro Live" />
+    <meta property="og:title" content="Oro Live | Live Football Scores" />
+    <meta property="og:description" content="Oro Live — live football scores, match clocks, standings, fixtures and results in real time." />
+    <meta property="og:url" content="https://livestream-ugd1.vercel.app/" />
+    <meta property="og:image" content="https://livestream-ugd1.vercel.app/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Oro Live | Live Football Scores" />
+    <meta name="twitter:description" content="Oro Live — live football scores, match clocks, standings, fixtures and results in real time." />
+    <meta name="twitter:image" content="https://livestream-ugd1.vercel.app/icon-512.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Oro Live",
+        "alternateName": "OroLive",
+        "url": "https://livestream-ugd1.vercel.app/",
+        "description": "Oro Live — live football scores, match clocks, standings, fixtures and results in real time.",
+        "author": { "@type": "Person", "name": "obsa", "url": "https://github.com/obsa1st" }
+      }
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <!-- Open connections to the API and realtime servers while the JS
@@ -15,7 +41,7 @@
     <link rel="dns-prefetch" href="https://gabaroobii.onrender.com" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <title>Oro Live | Football Match Control System</title>
+    <title>Oro Live | Live Football Scores, Fixtures &amp; Standings</title>
     <script>
       // Start fetching fixtures (and waking the API if it is asleep) in
       // parallel with the bundle download. PublicScoreboardPage reuses
@@ -35,6 +61,10 @@
   </head>
   <body class="bg-slate-950 text-slate-100 antialiased">
     <div id="root"></div>
+    <noscript>
+      <h1>Oro Live</h1>
+      <p>Oro Live — live football scores, match clocks, standings, fixtures and results in real time. Please enable JavaScript to follow matches live.</p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
